@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { CheckCircle2, CreditCard, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, CreditCard, Loader2, MapPin } from "lucide-react";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,8 +8,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { fill } from "@/i18n";
-import { EU_COUNTRIES, ORDER_API, fmtEur, type ShippingZone } from "@/data/shop";
+import { ORDER_API, fmtEur } from "@/data/shop";
 import { useShop } from "@/contexts/ShopContext";
+
+interface Locker {
+  id: string;
+  address: string;
+  postal: string;
+  name: string;
+}
+
+const BOXNOW_ORIGIN = /^https:\/\/(widget-v5\.boxnow\.(bg|gr|cy|hr)|(map|widget-new)\.boxnow\.[a-z0-9-]+)$/;
 
 interface Saved {
   ref: string;
@@ -21,13 +30,40 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
   const { lines, subtotal, clear } = useCart();
   const { lang, t } = useLanguage();
   const { shipping: SHIPPING } = useShop();
-  const [zone, setZone] = useState<ShippingZone>("bg");
-  const [f, setF] = useState({ name: "", email: "", phone: "", country: "", city: "", zip: "", address: "", note: "", website: "" });
+  const [f, setF] = useState({ name: "", email: "", phone: "", note: "", website: "" });
+  const [locker, setLocker] = useState<Locker | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [lockerMissing, setLockerMissing] = useState(false);
+
+  // BOX NOW map widget posts the chosen locker (or a close event) from its own origin.
+  useEffect(() => {
+    if (!picking) return;
+    const onMessage = (event: MessageEvent) => {
+      if (!BOXNOW_ORIGIN.test(event.origin)) return;
+      const d = event.data;
+      if (d === "closeIframe" || (d && typeof d === "object" && d.boxnowClose === "yes")) {
+        setPicking(false);
+        return;
+      }
+      if (d && typeof d === "object" && d.boxnowLockerId != null && d.boxnowLockerId !== "") {
+        setLocker({
+          id: String(d.boxnowLockerId).slice(0, 20),
+          address: [d.boxnowLockerAddressLine1, d.boxnowLockerAddressLine2].filter(Boolean).map(String).join(", ").slice(0, 200),
+          postal: String(d.boxnowLockerPostalCode ?? "").slice(0, 12),
+          name: String(d.boxnowLockerName ?? "").slice(0, 120),
+        });
+        setLockerMissing(false);
+        setPicking(false);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [picking]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
 
-  const shipping = SHIPPING[zone] ?? 0;
+  const shipping = SHIPPING.bg ?? 0;
   const total = subtotal + shipping;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF((s) => ({ ...s, [k]: e.target.value }));
@@ -35,6 +71,10 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (!locker) {
+      setLockerMissing(true);
+      return;
+    }
     setBusy(true);
     setError(false);
     try {
@@ -43,9 +83,11 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
-          zone,
+          zone: "bg",
           ...f,
-          country: zone === "bg" ? "Bulgaria" : f.country,
+          lockerId: locker.id,
+          lockerAddress: [locker.name, locker.address].filter(Boolean).join(", "),
+          lockerPostal: locker.postal,
           lang,
         }),
       });
@@ -99,39 +141,40 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         <DialogDescription className="sr-only">{t.checkout}</DialogDescription>
       </DialogHeader>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">{t.zone}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(["bg", "eu"] as const).map((z) => (
-            <label key={z} className={`rounded-xl border-2 p-3 text-sm ${SHIPPING[z] === null ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${zone === z ? "border-holly bg-holly/5" : "border-border"}`}>
-              <input type="radio" name="zone" value={z} checked={zone === z} disabled={SHIPPING[z] === null} onChange={() => setZone(z)} className="sr-only" />
-              <span className="block font-bold">{z === "bg" ? t.zoneBg : t.zoneEu}</span>
-              <span className="text-muted-foreground">{SHIPPING[z] === null ? t.comingSoon : fmtEur(SHIPPING[z]!)}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {zone === "eu" && (
-        <div className="space-y-1.5">
-          <Label htmlFor="co-country">{t.country}</Label>
-          <select id="co-country" required value={f.country} onChange={set("country")} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-            <option value="" />
-            {EU_COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </div>
-      )}
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">{t.locker} · {SHIPPING.bg !== null ? fmtEur(SHIPPING.bg) : ""}</p>
+        {locker && !picking && (
+          <div className="flex items-start gap-2 rounded-xl border-2 border-holly bg-holly/5 p-3 text-sm">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-holly" />
+            <span className="flex-1">
+              {locker.name && <span className="block font-bold">{locker.name}</span>}
+              <span className="block">{locker.address}{locker.postal ? `, ${locker.postal}` : ""}</span>
+            </span>
+          </div>
+        )}
+        {picking ? (
+          <div className="h-[70dvh] max-h-[560px] overflow-hidden rounded-xl border-2 border-border">
+            <iframe
+              title={t.lockerPick}
+              src={`https://widget-v5.boxnow.bg/popup.html?partnerId=0&gps=yes&autoselect=no&autoclose=yes&language=${lang === "bg" ? "bg" : "en"}`}
+              allow="geolocation"
+              className="h-full w-full border-0"
+            />
+          </div>
+        ) : (
+          <Button type="button" variant="outline" onClick={() => setPicking(true)} className={`w-full rounded-full border-2 ${lockerMissing ? "border-destructive" : "border-holly"} text-holly`}>
+            <MapPin className="mr-2 h-4 w-4" /> {locker ? t.lockerChange : t.lockerPick}
+          </Button>
+        )}
+        {lockerMissing && <p className="text-sm text-destructive">{t.lockerNeeded}</p>}
+        <p className="text-xs text-muted-foreground">{t.lockerHint}</p>
+      </div>
 
       {field("name", t.name, { required: true, minLength: 2, maxLength: 80, autoComplete: "name" })}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         {field("email", t.email, { required: true, type: "email", maxLength: 120, autoComplete: "email" })}
-        {field("phone", t.phone, { required: true, type: "tel", maxLength: 40, autoComplete: "tel" })}
+        {field("phone", t.phone, { required: true, type: "tel", maxLength: 40, autoComplete: "tel", placeholder: "+359" })}
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2">{field("city", t.city, { required: true, maxLength: 60, autoComplete: "address-level2" })}</div>
-        {field("zip", t.zip, { required: true, maxLength: 12, autoComplete: "postal-code" })}
-      </div>
-      {field("address", t.address, { required: true, minLength: 5, maxLength: 200, autoComplete: "street-address" })}
       <div className="space-y-1.5">
         <Label htmlFor="co-note">{t.note}</Label>
         <Textarea id="co-note" rows={2} maxLength={300} value={f.note} onChange={set("note")} />
