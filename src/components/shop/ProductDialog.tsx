@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DESIGNER, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
 import { fmtEur } from "@/data/shop";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
@@ -50,12 +50,6 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
         )}
         {lang !== "en" && <p className="font-semibold text-muted-foreground">{product.name[lang]}</p>}
         <p className="whitespace-pre-line text-sm">{product.description || t.kindText[product.kind]}</p>
-        <p className="text-xs text-muted-foreground">
-          {t.design}:{" "}
-          <a href={DESIGNER.url} target="_blank" rel="noopener noreferrer" className="underline">
-            {DESIGNER.name}
-          </a>
-        </p>
         <div className="flex items-center justify-between gap-3 border-t pt-3">
           <span className={`font-extrabold ${product.price === null ? "text-muted-foreground" : "text-2xl"}`}>
             {product.price === null ? t.priceSoon : fmtEur(product.price)}
