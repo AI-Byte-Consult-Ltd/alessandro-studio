@@ -1,10 +1,11 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { fill } from "@/i18n";
 import { DESIGNER } from "@/data/products";
-import { CONTACT_EMAIL } from "@/data/shop";
+import { useShop } from "@/contexts/ShopContext";
 
 const Footer = () => {
   const { t } = useLanguage();
+  const { contactEmail } = useShop();
   const year = new Date().getFullYear();
 
   return (
@@ -13,9 +14,9 @@ const Footer = () => {
       <div className="container mx-auto space-y-6 px-4 py-12 text-center">
         <p className="font-festive text-3xl text-white">Alessandro Studio</p>
         <p>{t.footerAbout}</p>
-        {CONTACT_EMAIL && (
-          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-block text-gold hover:underline">
-            {CONTACT_EMAIL}
+        {contactEmail && (
+          <a href={`mailto:${contactEmail}`} className="inline-block text-gold hover:underline">
+            {contactEmail}
           </a>
         )}
         <p className="text-sm text-white/60">

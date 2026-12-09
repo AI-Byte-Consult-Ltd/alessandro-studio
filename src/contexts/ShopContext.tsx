@@ -1,0 +1,89 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { PRODUCTS, type Product } from "@/data/products";
+import { CATALOG_API, imageUrl, type ShippingZone } from "@/data/shop";
+
+/** What the catalogue API returns (owner edits from the admin panel). */
+export interface CatalogOverride {
+  title: string | null;
+  description: string | null;
+  price: number | string | null;
+  hidden: boolean;
+  images: string[];
+}
+export interface CatalogResponse {
+  products: Record<string, CatalogOverride>;
+  settings: Record<string, string>;
+}
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** Static product list with the owner's edits applied. Also used by the admin panel. */
+export const mergeCatalog = (data: CatalogResponse | null): Product[] =>
+  PRODUCTS.map((p) => {
+    const o = data?.products?.[p.id];
+    if (!o) return p;
+    return {
+      ...p,
+      title: o.title?.trim() || p.title,
+      description: o.description?.trim() || "",
+      price: num(o.price),
+      hidden: !!o.hidden,
+      images: Array.isArray(o.images) ? o.images.map(imageUrl) : [],
+    };
+  });
+
+interface ShopContextType {
+  /** Products visible in the shop (hidden ones removed). */
+  products: Product[];
+  shipping: Record<ShippingZone, number | null>;
+  /** Orders are accepted: the owner switched the shop on and both shipping prices are set. */
+  open: boolean;
+  contactEmail: string;
+  loaded: boolean;
+}
+
+const ShopContext = createContext<ShopContextType | undefined>(undefined);
+
+export const ShopProvider = ({ children }: { children: ReactNode }) => {
+  const [data, setData] = useState<CatalogResponse | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(CATALOG_API, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && typeof d === "object" && setData(d as CatalogResponse))
+      .catch(() => {
+        /* keep the static catalogue */
+      })
+      .finally(() => alive && setLoaded(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const value = useMemo<ShopContextType>(() => {
+    const s = data?.settings ?? {};
+    const shipping = { bg: num(s.shipping_bg), eu: num(s.shipping_eu) };
+    const email = String(s.contact_email ?? "").trim();
+    return {
+      products: mergeCatalog(data).filter((p) => !p.hidden),
+      shipping,
+      open: s.shop_open === "true" && shipping.bg !== null && shipping.eu !== null,
+      contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "",
+      loaded,
+    };
+  }, [data, loaded]);
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+};
+
+export const useShop = () => {
+  const ctx = useContext(ShopContext);
+  if (!ctx) throw new Error("useShop must be used within a ShopProvider");
+  return ctx;
+};

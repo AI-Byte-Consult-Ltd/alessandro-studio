@@ -3,11 +3,12 @@ import Awning from "@/components/Awning";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
 import { LANGS, LANG_LABEL } from "@/i18n";
-import { SHOP_OPEN } from "@/data/shop";
+import { useShop } from "@/contexts/ShopContext";
 
 const Header = () => {
   const { lang, setLang, t } = useLanguage();
   const { count, setOpen } = useCart();
+  const { open: shopOpen } = useShop();
 
   return (
     <header className="sticky top-0 z-40">
@@ -33,7 +34,7 @@ const Header = () => {
                 </button>
               ))}
             </div>
-            {SHOP_OPEN && (
+            {shopOpen && (
               <button
                 onClick={() => setOpen(true)}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full bg-holly hover:brightness-110"

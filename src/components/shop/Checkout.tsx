@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { fill } from "@/i18n";
-import { EU_COUNTRIES, ORDER_API, SHIPPING, fmtEur, type ShippingZone } from "@/data/shop";
+import { EU_COUNTRIES, ORDER_API, fmtEur, type ShippingZone } from "@/data/shop";
+import { useShop } from "@/contexts/ShopContext";
 
 interface Saved {
   ref: string;
@@ -19,6 +20,7 @@ interface Saved {
 const Checkout = ({ onDone }: { onDone: () => void }) => {
   const { lines, subtotal, clear } = useCart();
   const { lang, t } = useLanguage();
+  const { shipping: SHIPPING } = useShop();
   const [zone, setZone] = useState<ShippingZone>("bg");
   const [f, setF] = useState({ name: "", email: "", phone: "", country: "", city: "", zip: "", address: "", note: "", website: "" });
   const [busy, setBusy] = useState(false);

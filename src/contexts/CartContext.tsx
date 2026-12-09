@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { PRODUCTS, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
+import { useShop } from "@/contexts/ShopContext";
 
 export interface CartLine {
   product: Product;
@@ -33,6 +34,7 @@ const load = (): Record<string, number> => {
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [items, setItems] = useState<Record<string, number>>(load);
   const [open, setOpen] = useState(false);
+  const { products } = useShop();
 
   useEffect(() => {
     try {
@@ -45,10 +47,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const lines = useMemo(
     () =>
       Object.entries(items)
-        .map(([id, qty]) => ({ product: PRODUCTS.find((p) => p.id === id), qty }))
+        .map(([id, qty]) => ({ product: products.find((p) => p.id === id), qty }))
         // Drop pieces that are gone or have no price (they cannot be ordered).
         .filter((l): l is CartLine => !!l.product && l.product.price !== null && l.qty > 0),
-    [items],
+    [items, products],
   );
 
   const value: CartContextType = {

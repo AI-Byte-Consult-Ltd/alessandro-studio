@@ -8,13 +8,15 @@ import Catalog from "@/components/shop/Catalog";
 import CartSheet from "@/components/shop/CartSheet";
 import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
 import { CartProvider } from "@/contexts/CartContext";
-import { SHIPPING, SHOP_OPEN, fmtEur } from "@/data/shop";
+import { ShopProvider, useShop } from "@/contexts/ShopContext";
+import { fmtEur } from "@/data/shop";
 import { fill } from "@/i18n";
 
 const POINT_ICONS = [Gift, Snowflake, Truck];
 
 const Shop = () => {
   const { t } = useLanguage();
+  const { shipping: SHIPPING, open: SHOP_OPEN, loaded } = useShop();
   const shippingKnown = SHIPPING.bg !== null && SHIPPING.eu !== null;
 
   return (
@@ -52,7 +54,7 @@ const Shop = () => {
           </section>
 
           <div className="relative z-10 container mx-auto mt-8 max-w-3xl space-y-3 px-4 text-center">
-            {!SHOP_OPEN && (
+            {loaded && !SHOP_OPEN && (
               <p className="rounded-2xl border-2 border-dashed border-holly/40 bg-card px-4 py-3 font-semibold text-holly">{t.openingSoon}</p>
             )}
             <p className="text-sm text-muted-foreground">
@@ -72,9 +74,11 @@ const Shop = () => {
 const App = () => (
   <HelmetProvider>
     <LanguageProvider>
-      <CartProvider>
-        <Shop />
-      </CartProvider>
+      <ShopProvider>
+        <CartProvider>
+          <Shop />
+        </CartProvider>
+      </ShopProvider>
     </LanguageProvider>
   </HelmetProvider>
 );
