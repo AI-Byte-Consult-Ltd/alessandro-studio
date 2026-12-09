@@ -307,11 +307,22 @@ const MW_TITLES: Record<number, string> = {
   2451531: "Easter Bunny – Decorative Egg Silhouette",
 };
 
+// Printing notes in the designer's titles (AMS, supports, glue, "easy print") mean nothing to a buyer.
+const PRINT_NOTES =
+  /\(\s*no\s*supports?\s*\)|\(\s*no\s*ams\s*\)|\bno\s*ams\b|\bnoams\b|\bnoglue\b|\bno\s*glue\b|\bno\s*supp?orts?\b|\bnosupp?ort\b|[-–]?\s*easy\s*(3d\s*)?print\b|\b3d\s*print(ed|able)?\b/gi;
+export const cleanTitle = (t: string) =>
+  t
+    .replace(PRINT_NOTES, " ")
+    .replace(/\s*[-–]\s*$/, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,)])/g, "$1")
+    .trim();
+
 export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
   mw,
   category,
-  title: MW_TITLES[mw] ?? en,
+  title: cleanTitle(MW_TITLES[mw] ?? en),
   name: { en, bg, ru },
   kind: kind ?? "goofy",
   price: null,
