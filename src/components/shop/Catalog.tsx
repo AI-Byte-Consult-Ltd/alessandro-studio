@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { CATEGORIES, DESIGNER, type Category, type Product } from "@/data/products";
+import { CATEGORIES, type Category, type Product } from "@/data/products";
 import { fmtEur } from "@/data/shop";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
@@ -58,9 +58,6 @@ const Catalog = () => {
                   {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
                 </button>
                 <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{p.description || t.kindText[p.kind]}</p>
-                <p className="text-[11px] text-muted-foreground/80">
-                  {t.design}: {DESIGNER.name}
-                </p>
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
                     {p.price === null ? t.priceSoon : fmtEur(p.price)}

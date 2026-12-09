@@ -1,6 +1,4 @@
 import { useLanguage } from "@/contexts/LanguageContext";
-import { fill } from "@/i18n";
-import { DESIGNER } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
 
 const Footer = () => {
@@ -19,12 +17,6 @@ const Footer = () => {
             {contactEmail}
           </a>
         )}
-        <p className="text-sm text-white/60">
-          {fill(t.designCredit, { designer: DESIGNER.name })}{" "}
-          <a href={DESIGNER.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
-            MakerWorld
-          </a>
-        </p>
         <div className="flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
           <span>© {year} Alessandro Studio. {t.rights}</span>
           <a href="https://aibyteconsult.com" target="_blank" rel="noopener noreferrer" className="hover:text-white">
