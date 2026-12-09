@@ -44,7 +44,7 @@ const Catalog = () => {
           const added = inCart.has(p.id);
           return (
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
-              <button onClick={() => setSelected(p)} className="relative aspect-square text-left" aria-label={p.title}>
+              <button onClick={() => setSelected(p)} className="relative aspect-[4/3] text-left" aria-label={p.title}>
                 <ProductArt product={p} />
                 {p.images.length > 1 && (
                   <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">

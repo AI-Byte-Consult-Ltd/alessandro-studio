@@ -40,7 +40,13 @@ const BG: Record<Category, [string, string]> = {
 const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
   const photo = src ?? product.images[0];
   if (photo) {
-    return <img src={photo} alt={product.title} loading="lazy" decoding="async" className="h-full w-full bg-white object-cover" />;
+    // Whole photo, never cropped: any other aspect ratio is letterboxed over a blurred copy of itself.
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-white">
+        <img src={photo} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+        <img src={photo} alt={product.title} loading="lazy" decoding="async" className="relative h-full w-full object-contain" />
+      </div>
+    );
   }
   const [a, b] = BG[product.category];
   return (
