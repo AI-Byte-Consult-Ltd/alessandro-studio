@@ -13,15 +13,15 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-40">
       <div className="bg-pine-dark text-white">
-        <div className="container mx-auto flex h-16 items-center justify-between gap-3 px-4">
-          <a href="#top" className="flex items-center gap-3">
-            <img src="/favicon.svg" alt="" className="h-9 w-9 rounded-lg" />
-            <span className="leading-tight">
-              <span className="block font-festive text-2xl">Alessandro Studio</span>
-              <span className="block text-[11px] uppercase tracking-[0.2em] text-gold">{t.tagline}</span>
+        <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
+          <a href="#top" className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <img src="/favicon.svg" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate font-festive text-base min-[360px]:text-lg min-[400px]:text-xl sm:text-2xl">Alessandro Studio</span>
+              <span className="block truncate text-[10px] uppercase tracking-[0.15em] text-gold sm:text-[11px] sm:tracking-[0.2em]">{t.tagline}</span>
             </span>
           </a>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <div className="flex rounded-full bg-white/10 p-0.5 text-xs font-bold">
               {LANGS.map((l) => (
                 <button
