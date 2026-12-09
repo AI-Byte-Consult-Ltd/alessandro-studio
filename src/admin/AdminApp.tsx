@@ -88,7 +88,7 @@ const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAu
       </div>
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} className="h-5 w-5 accent-[hsl(var(--holly))]" />
-        Магазин открыт: покупатели могут оформлять заказы (нужны обе суммы доставки; товар без цены заказать нельзя)
+        Магазин открыт: покупатели могут оформлять заказы (нужна доставка по Болгарии; без суммы по ЕС зона ЕС показывается «ожидается»; товар без цены заказать нельзя)
       </label>
       <div className="flex items-center gap-3">
         <button onClick={save} disabled={busy} className={`${btn} bg-holly text-white`}>

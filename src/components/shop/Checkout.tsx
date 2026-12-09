@@ -103,10 +103,10 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         <legend className="text-sm font-semibold">{t.zone}</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["bg", "eu"] as const).map((z) => (
-            <label key={z} className={`cursor-pointer rounded-xl border-2 p-3 text-sm ${zone === z ? "border-holly bg-holly/5" : "border-border"}`}>
-              <input type="radio" name="zone" value={z} checked={zone === z} onChange={() => setZone(z)} className="sr-only" />
+            <label key={z} className={`rounded-xl border-2 p-3 text-sm ${SHIPPING[z] === null ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${zone === z ? "border-holly bg-holly/5" : "border-border"}`}>
+              <input type="radio" name="zone" value={z} checked={zone === z} disabled={SHIPPING[z] === null} onChange={() => setZone(z)} className="sr-only" />
               <span className="block font-bold">{z === "bg" ? t.zoneBg : t.zoneEu}</span>
-              <span className="text-muted-foreground">{SHIPPING[z] === null ? "—" : fmtEur(SHIPPING[z]!)}</span>
+              <span className="text-muted-foreground">{SHIPPING[z] === null ? t.comingSoon : fmtEur(SHIPPING[z]!)}</span>
             </label>
           ))}
         </div>
