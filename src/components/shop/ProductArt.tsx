@@ -1,0 +1,55 @@
+import type { Category, Product } from "@/data/products";
+
+// Illustrated stand-in until we have our own photo of the printed piece.
+const EMOJI: Record<string, string> = {
+  nutcracker: "💂", santa: "🎅", reindeer: "🦌", "christmas-tree": "🎄", snowman: "⛄", "gingerbread-man": "🍪",
+  "candy-cane": "🍭", bauble: "🔴", "bauble-2": "🟢", "bauble-3": "🟡", "present-1": "🎁", "present-2": "🎁",
+  "hot-chocolate": "☕", pinecone: "🌲", "little-fawn": "🦌", hedgehog: "🦔", chestnut: "🌰", mushroom: "🍄",
+  acorn: "🌰", leaf: "🍁", turkey: "🦃", "roast-turkey": "🍗", pigeon: "🕊️", pumpkin: "🎃", ghost: "👻",
+  witch: "🧙", "witch-hat": "🧙", "black-cat": "🐈‍⬛", bat: "🦇", vampire: "🧛", skeleton: "💀", mummy: "🧟",
+  zombie: "🧟", werewolf: "🐺", "grim-reaper": "💀", candle: "🕯️", scarecrow: "🌾", gravestones: "🪦",
+  cat: "🐱", dog: "🐶", fox: "🦊", raccoon: "🦝", squirrel: "🐿️", owl: "🦉", penguin: "🐧", panda: "🐼",
+  koala: "🐨", capybara: "🦫", axolotl: "🦎", dragon: "🐉", triceratops: "🦕", turtle: "🐢", frog: "🐸",
+  duck: "🦆", goose: "🪿", chicken: "🐔", pig: "🐷", cow: "🐮", "highland-cow": "🐂", sheep: "🐑", goat: "🐐",
+  llama: "🦙", horse: "🐴", elephant: "🐘", giraffe: "🦒", rhino: "🦏", hippo: "🦛", monkey: "🐵", beaver: "🦫",
+  platypus: "🦆", mouse: "🐭", "bear-mom": "🐻", "bear-heart": "🧸", "exotic-cat": "😺", pug: "🐶",
+  "french-bulldog": "🐶", "boston-terrier": "🐶", chameleon: "🦎", snail: "🐌", worm: "🪱", spider: "🕷️",
+  crab: "🦀", octopus: "🐙", jellyfish: "🪼", shark: "🦈", pufferfish: "🐡", blobfish: "🐟", flamingo: "🦩",
+  moai: "🗿", "flexi-chameleon": "🦎", "flexi-goose": "🪿", "flexi-octopus": "🐙", "flexi-dog": "🐕",
+  "flexi-cat": "🐈", "flexi-snake": "🐍", "spiral-butterfly": "🦋", "spiral-wolf": "🐺", "spiral-phoenix": "🔥",
+  "twisted-rose": "🌹", "twisted-lily": "🌸", "spiral-tulip": "🌷", "spiral-daisy": "🌼", "twisted-sunflower": "🌻",
+  "calla-lily": "🤍", "spiral-rabbit": "🐇", "line-rabbit": "🐇", "minimal-rabbit": "🐇", "easter-bunny": "🐰",
+  "sleeping-bunny-egg": "🥚", "sleeping-bunny": "🐰", "spiral-egg": "🥚", "cute-bunny": "🐰", "crystal-bunny": "💎",
+  "bunny-egg-silhouette": "🥚",
+};
+
+const BG: Record<Category, [string, string]> = {
+  christmas: ["#b3202a", "#6e0f17"],
+  winter: ["#2f6f8f", "#173a4d"],
+  autumn: ["#c8692a", "#7a3412"],
+  halloween: ["#4a2a6b", "#1d1030"],
+  animals: ["#2f7d4f", "#174029"],
+  decor: ["#9b7a3c", "#4d3a17"],
+  easter: ["#d98aa6", "#7f4a8c"],
+};
+
+const ProductArt = ({ product }: { product: Product }) => {
+  if (product.photo) {
+    return <img src={product.photo} alt="" loading="lazy" className="h-full w-full object-cover" />;
+  }
+  const [a, b] = BG[product.category];
+  return (
+    <div className="relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(circle at 50% 35%, ${a}, ${b})` }} aria-hidden="true">
+      <svg className="absolute inset-0 h-full w-full opacity-30" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {[12, 30, 47, 66, 83, 22, 58, 90, 8, 40, 74].map((x, i) => (
+          <circle key={i} cx={x} cy={(i * 37) % 100} r={i % 3 === 0 ? 1.4 : 0.9} fill="#fff" />
+        ))}
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center text-6xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)] select-none">
+        {EMOJI[product.id] ?? "✨"}
+      </div>
+    </div>
+  );
+};
+
+export default ProductArt;

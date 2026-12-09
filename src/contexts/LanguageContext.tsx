@@ -1,54 +1,43 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-
-export type Language = "en" | "de" | "fr" | "ar" | "zh" | "pl" | "tr" | "it" | "bg" | "ru" | "es" | "pt";
-
-export const SUPPORTED_LANGUAGES: Language[] = ["en", "de", "fr", "it", "ar", "zh", "pl", "tr", "bg", "ru", "es", "pt"];
+import { DICT, LANGS, type Dict, type Lang } from "@/i18n";
 
 interface LanguageContextType {
-  language: Language;
-  setLanguage: (lang: Language) => void;
-  isRTL: boolean;
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: Dict;
 }
 
 const STORAGE_KEY = "alessandro-studio-language";
-
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-const detectInitialLanguage = (): Language => {
+const detect = (): Lang => {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY) as Language | null;
-    if (stored && SUPPORTED_LANGUAGES.includes(stored)) return stored;
+    const stored = localStorage.getItem(STORAGE_KEY) as Lang | null;
+    if (stored && LANGS.includes(stored)) return stored;
   } catch {
-    /* localStorage unavailable (private mode, etc.) — fall through to default */
+    /* localStorage unavailable */
   }
-  const browserLang = (typeof navigator !== "undefined" ? navigator.language.slice(0, 2) : "en") as Language;
-  return SUPPORTED_LANGUAGES.includes(browserLang) ? browserLang : "en";
+  const browser = (typeof navigator !== "undefined" ? navigator.language.slice(0, 2) : "en") as Lang;
+  return LANGS.includes(browser) ? browser : "en";
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguageState] = useState<Language>(detectInitialLanguage);
+  const [lang, setLangState] = useState<Lang>(detect);
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
+  const setLang = (l: Lang) => {
+    setLangState(l);
     try {
-      localStorage.setItem(STORAGE_KEY, lang);
+      localStorage.setItem(STORAGE_KEY, l);
     } catch {
       /* ignore */
     }
   };
 
-  const isRTL = language === "ar";
-
   useEffect(() => {
-    document.documentElement.lang = language;
-    document.documentElement.dir = isRTL ? "rtl" : "ltr";
-  }, [language, isRTL]);
+    document.documentElement.lang = lang;
+  }, [lang]);
 
-  return (
-    <LanguageContext.Provider value={{ language, setLanguage, isRTL }}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={{ lang, setLang, t: DICT[lang] }}>{children}</LanguageContext.Provider>;
 };
 
 export const useLanguage = () => {
