@@ -24,23 +24,22 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
 
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="pr-6 text-xl leading-tight text-holly">{product.title}</DialogTitle>
+      {/* Fits the screen on any phone: the photo shrinks to the space left, nothing scrolls. */}
+      <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-3 overflow-hidden rounded-2xl p-4 sm:p-6">
+        <DialogHeader className="shrink-0 text-left">
+          <DialogTitle className="pr-6 text-lg leading-tight text-holly sm:text-xl">{product.title}</DialogTitle>
           <DialogDescription className="sr-only">{product.name[lang]}</DialogDescription>
         </DialogHeader>
-        <div className="overflow-hidden rounded-2xl border-2 border-border">
-          <div className="aspect-[4/3]">
-            <ProductArt product={product} src={photos[i]} />
-          </div>
+        <div className="aspect-[4/3] min-h-0 w-full shrink overflow-hidden rounded-2xl border-2 border-border">
+          <ProductArt product={product} src={photos[i]} />
         </div>
         {photos.length > 1 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 gap-2 overflow-x-auto">
             {photos.map((src, n) => (
               <button
                 key={src}
                 onClick={() => setI(n)}
-                className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${n === i ? "border-holly" : "border-border"}`}
+                className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 ${n === i ? "border-holly" : "border-border"}`}
                 aria-label={`${n + 1}/${photos.length}`}
               >
                 <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -48,16 +47,18 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
             ))}
           </div>
         )}
-        {lang !== "en" && <p className="font-semibold text-muted-foreground">{product.name[lang]}</p>}
-        <p className="whitespace-pre-line text-sm">{product.description || t.kindText[product.kind]}</p>
-        <div className="flex items-center justify-between gap-3 border-t pt-3">
+        <div className="shrink-0 space-y-1">
+          {lang !== "en" && <p className="text-sm font-semibold text-muted-foreground">{product.name[lang]}</p>}
+          <p className="line-clamp-3 whitespace-pre-line text-sm sm:line-clamp-none">{product.description || t.kindText[product.kind]}</p>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t pt-3">
           <span className={`font-extrabold ${product.price === null ? "text-muted-foreground" : "text-2xl"}`}>
             {product.price === null ? t.priceSoon : fmtEur(product.price)}
           </span>
           {orderable && (
             <button
               onClick={() => add(product.id)}
-              className={`flex h-10 items-center gap-2 rounded-full px-5 font-bold text-white ${added ? "bg-pine" : "bg-holly hover:brightness-110"}`}
+              className={`flex h-11 items-center gap-2 rounded-full px-5 font-bold text-white ${added ? "bg-pine" : "bg-holly hover:brightness-110"}`}
             >
               {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />} {added ? t.added : t.add}
             </button>
