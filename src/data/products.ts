@@ -10,7 +10,7 @@
 // price: EUR per piece; null = not set yet (card shows "price soon", cannot be ordered).
 // photo: our own photo of the printed piece under /public/products/; empty = illustrated placeholder.
 
-export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "easter";
+export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "gifts" | "easter";
 
 export interface Product {
   id: string;
@@ -19,7 +19,7 @@ export interface Product {
   category: Category;
   name: { en: string; bg: string; ru: string };
   /** Flexi = articulated body; decor = sculptural single-colour piece. */
-  kind: "goofy" | "flexi" | "decor";
+  kind: "goofy" | "flexi" | "articulated" | "decor" | "gift";
   price: number | null;
   photo: string;
 }
@@ -68,6 +68,7 @@ const ROWS: Row[] = [
   ["candle", 3360391, "halloween", "Candle", "Свещ", "Свеча"],
   ["scarecrow", 3440103, "halloween", "Scarecrow", "Плашило", "Пугало"],
   ["gravestones", 3451610, "halloween", "Gravestones", "Надгробни камъни", "Надгробия"],
+  ["grim-reaper-statue", 2209587, "halloween", "Grim Reaper Statue", "Статуетка Смърт с коса", "Статуэтка Жнеца", "decor"],
   // Animals
   ["cat", 2666727, "animals", "Cat", "Коте", "Котик"],
   ["dog", 2731295, "animals", "Dog", "Кученце", "Пёсик"],
@@ -126,6 +127,9 @@ const ROWS: Row[] = [
   ["flexi-dog", 2735756, "animals", "Mini Flexi Dog", "Мини гъвкаво кученце", "Мини-пёсик гибкий", "flexi"],
   ["flexi-cat", 2727388, "animals", "Mini Flexi Cat", "Мини гъвкаво коте", "Мини-котик гибкий", "flexi"],
   ["flexi-snake", 2643942, "animals", "Flexi Baby Snake", "Гъвкаво змийче", "Гибкая змейка", "flexi"],
+  ["flexi-brontosaurus", 2400509, "animals", "Flexi Brontosaurus", "Гъвкав бронтозавър", "Гибкий бронтозавр", "articulated"],
+  ["flexi-snake-long", 2178318, "animals", "Flexi Snake", "Гъвкава змия", "Гибкая змея", "articulated"],
+  ["cute-swan", 2197903, "animals", "Cute Swan", "Лебедче", "Лебедь", "decor"],
   // Sculptural decor
   ["spiral-butterfly", 2794857, "decor", "Spiral Butterfly", "Спирална пеперуда", "Спиральная бабочка", "decor"],
   ["spiral-wolf", 2646683, "decor", "Spiral Wolf", "Спирален вълк", "Спиральный волк", "decor"],
@@ -139,6 +143,17 @@ const ROWS: Row[] = [
   ["spiral-rabbit", 2460245, "decor", "Spiral Rabbit", "Спирален заек", "Спиральный кролик", "decor"],
   ["line-rabbit", 2477819, "decor", "Line Rabbit", "Линеен заек", "Кролик из линий", "decor"],
   ["minimal-rabbit", 2477801, "decor", "Minimalist Rabbit", "Минималистичен заек", "Минималистичный кролик", "decor"],
+  ["box-butterfly", 2214389, "decor", "Butterfly in a Box", "Пеперуда в кутия", "Бабочка в рамке", "decor"],
+  ["deer-decor", 2203705, "decor", "Deer Decor", "Декоративен елен", "Декоративный олень", "decor"],
+  ["lowpoly-doberman", 2349476, "decor", "Low-poly Doberman", "Нискополигонален доберман", "Низкополигональный доберман", "decor"],
+  ["dino-cave", 2359736, "decor", "Dino Cave", "Пещера на динозаври", "Пещера динозавров", "decor"],
+  ["ice-cave", 2333849, "decor", "Ice Cave", "Ледена пещера", "Ледяная пещера", "decor"],
+  ["orange-cave", 2315980, "decor", "Orange Cave Shelter", "Оранжева пещерка", "Оранжевая пещерка-укрытие", "decor"],
+  // Small gifts
+  ["floating-heart-keychain", 2345906, "gifts", "Floating Heart Keychain", "Ключодържател с плаващо сърце", "Брелок с парящим сердцем", "gift"],
+  ["heartbeat-keychain", 2312055, "gifts", "Heartbeat Keychain", "Ключодържател «Сърдечен ритъм»", "Брелок «Сердцебиение»", "gift"],
+  ["ghosts-in-love", 2269628, "gifts", "Ghosts in Love", "Влюбени призраци", "Влюблённые привидения", "decor"],
+  ["double-bowl", 2333542, "gifts", "Double Bowl", "Двойна купичка", "Двойная пиала", "gift"],
   // Easter
   ["easter-bunny", 2557520, "easter", "Easter Bunny", "Великденско зайче", "Пасхальный зайчик"],
   ["sleeping-bunny-egg", 2611945, "easter", "Sleeping Bunny with Egg", "Спящо зайче с яйце", "Спящий зайчик с яйцом", "decor"],
@@ -147,6 +162,7 @@ const ROWS: Row[] = [
   ["cute-bunny", 2537236, "easter", "Cute Bunny", "Сладко зайче", "Милый зайчик", "decor"],
   ["crystal-bunny", 2490176, "easter", "Crystal Bunny", "Кристално зайче", "Кристальный зайчик", "decor"],
   ["bunny-egg-silhouette", 2453317, "easter", "Bunny Egg Silhouette", "Яйце със силует на заек", "Яйцо с силуэтом зайца", "decor"],
+  ["bunny-egg-silhouette-classic", 2451531, "easter", "Bunny Egg Silhouette Classic", "Яйце със силует на заек (класика)", "Яйцо с силуэтом зайца (классика)", "decor"],
 ];
 
 export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
@@ -159,6 +175,6 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   photo: "",
 }));
 
-export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "easter"];
+export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts", "easter"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
