@@ -16,16 +16,47 @@ const POINT_ICONS = [Gift, Snowflake, Truck];
 
 const Shop = () => {
   const { t } = useLanguage();
-  const { shipping: SHIPPING, open: SHOP_OPEN, loaded } = useShop();
+  const { shipping: SHIPPING, open: SHOP_OPEN, loaded, products } = useShop();
+  const SITE = "https://alessandro-studio.eu";
+  const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Alessandro Studio Christmas Market",
+    itemListElement: products
+      .filter((p) => p.price !== null)
+      .map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Product",
+          name: p.title,
+          description: t.kindText[p.kind],
+          image: p.images.map(abs),
+          brand: { "@type": "Brand", name: "Alessandro Studio" },
+          offers: {
+            "@type": "Offer",
+            price: (p.price as number).toFixed(2),
+            priceCurrency: "EUR",
+            availability: SHOP_OPEN ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+            url: SITE + "/",
+            seller: { "@type": "Organization", name: "Alessandro Studio" },
+          },
+        },
+      })),
+  };
   const shippingKnown = SHIPPING.bg !== null && SHIPPING.eu !== null;
 
   return (
     <>
       <SEO
-        title="Alessandro Studio · Christmas Market of 3D-printed gifts"
-        description="Cheerful 3D-printed figures with moving eyes, Christmas ornaments and twisted sculptures, printed by hand in Bulgaria. Fixed-price shipping to Bulgaria and the EU."
+        title="Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
+        description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments, forest animals and twisted sculptures. Коледен базар на 3D принтирани подаръци, доставка в България."
         canonical="https://alessandro-studio.eu/"
-        jsonLd={{ "@context": "https://schema.org", "@type": "Store", name: "Alessandro Studio", url: "https://alessandro-studio.eu/" }}
+        jsonLd={[
+          { "@context": "https://schema.org", "@type": "Store", name: "Alessandro Studio", url: SITE + "/", image: SITE + "/og-image.jpg", address: { "@type": "PostalAddress", addressCountry: "BG" } },
+          ...(itemList.itemListElement.length ? [itemList] : []),
+        ]}
       />
       <Snow />
       <div id="top" className="relative min-h-screen">
