@@ -30,7 +30,7 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
           <DialogDescription className="sr-only">{product.name[lang]}</DialogDescription>
         </DialogHeader>
         <div className="overflow-hidden rounded-2xl border-2 border-border">
-          <div className="aspect-square">
+          <div className="aspect-[4/3]">
             <ProductArt product={product} src={photos[i]} />
           </div>
         </div>
