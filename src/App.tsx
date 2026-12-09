@@ -58,7 +58,11 @@ const Shop = () => {
               <p className="rounded-2xl border-2 border-dashed border-holly/40 bg-card px-4 py-3 font-semibold text-holly">{t.openingSoon}</p>
             )}
             <p className="text-sm text-muted-foreground">
-              {shippingKnown ? fill(t.shippingFixed, { bg: fmtEur(SHIPPING.bg!), eu: fmtEur(SHIPPING.eu!) }) : t.shippingSoon}
+              {shippingKnown
+                ? fill(t.shippingFixed, { bg: fmtEur(SHIPPING.bg!), eu: fmtEur(SHIPPING.eu!) })
+                : SHIPPING.bg !== null
+                  ? fill(t.shippingBgOnly, { bg: fmtEur(SHIPPING.bg) })
+                  : t.shippingSoon}
             </p>
           </div>
 

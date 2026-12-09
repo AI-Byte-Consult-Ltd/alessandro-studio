@@ -40,7 +40,7 @@ interface ShopContextType {
   /** Products visible in the shop (hidden ones removed). */
   products: Product[];
   shipping: Record<ShippingZone, number | null>;
-  /** Orders are accepted: the owner switched the shop on and both shipping prices are set. */
+  /** Orders are accepted: the owner switched the shop on and Bulgaria shipping is set. */
   open: boolean;
   contactEmail: string;
   loaded: boolean;
@@ -73,7 +73,8 @@ export const ShopProvider = ({ children }: { children: ReactNode }) => {
     return {
       products: mergeCatalog(data).filter((p) => !p.hidden),
       shipping,
-      open: s.shop_open === "true" && shipping.bg !== null && shipping.eu !== null,
+      // Bulgaria is required; the EU zone can stay "coming soon" (not orderable) while its price is unset.
+      open: s.shop_open === "true" && shipping.bg !== null,
       contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "",
       loaded,
     };
