@@ -14,7 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['Nunito', 'system-ui', '-apple-system', 'Segoe UI', 'Arial', 'sans-serif'],
+        festive: ['Lobster', 'Nunito', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -50,27 +51,14 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        gold: {
-          DEFAULT: "hsl(var(--gold))",
-          light: "hsl(var(--gold-light))",
-          dark: "hsl(var(--gold-dark))",
-        },
-      },
-      backgroundImage: {
-        'gradient-hero': 'var(--gradient-hero)',
-        'gradient-card': 'var(--gradient-card)',
-        'gradient-gold': 'var(--gradient-gold)',
-        'gradient-subtle': 'var(--gradient-subtle)',
+        holly: "hsl(var(--holly))",
+        pine: { DEFAULT: "hsl(var(--pine))", dark: "hsl(var(--pine-dark))" },
+        gold: "hsl(var(--gold))",
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
-      },
-      boxShadow: {
-        'gold': 'var(--gold-shadow)',
-        'card': 'var(--card-shadow)',
-        'hover': 'var(--hover-shadow)',
       },
       keyframes: {
         "accordion-down": {

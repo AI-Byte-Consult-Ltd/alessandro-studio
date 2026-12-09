@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "author": "Alessandro Studio <info@aibyteconsult.com>",
+  "author": "Alessandro Studio",
   "type": "module",
   "homepage": "https://alessandro-studio.eu/",
   "scripts": {
@@ -16,14 +16,11 @@
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
-    "@google/model-viewer": "^4.3.1",
     "@radix-ui/react-dialog": "^1.1.14",
-    "@radix-ui/react-dropdown-menu": "^2.1.15",
     "@radix-ui/react-label": "^2.1.7",
     "@radix-ui/react-slot": "^1.2.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "framer-motion": "^12.42.2",
     "lucide-react": "^0.462.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

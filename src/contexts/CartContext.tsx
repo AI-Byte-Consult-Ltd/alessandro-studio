@@ -1,0 +1,78 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { PRODUCTS, type Product } from "@/data/products";
+
+export interface CartLine {
+  product: Product;
+  qty: number;
+}
+
+interface CartContextType {
+  lines: CartLine[];
+  count: number;
+  subtotal: number;
+  add: (id: string) => void;
+  setQty: (id: string, qty: number) => void;
+  clear: () => void;
+  open: boolean;
+  setOpen: (o: boolean) => void;
+}
+
+const STORAGE_KEY = "alessandro-studio-cart";
+const MAX_QTY = 20;
+const CartContext = createContext<CartContextType | undefined>(undefined);
+
+const load = (): Record<string, number> => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+};
+
+export const CartProvider = ({ children }: { children: ReactNode }) => {
+  const [items, setItems] = useState<Record<string, number>>(load);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      /* ignore */
+    }
+  }, [items]);
+
+  const lines = useMemo(
+    () =>
+      Object.entries(items)
+        .map(([id, qty]) => ({ product: PRODUCTS.find((p) => p.id === id), qty }))
+        // Drop pieces that are gone or have no price (they cannot be ordered).
+        .filter((l): l is CartLine => !!l.product && l.product.price !== null && l.qty > 0),
+    [items],
+  );
+
+  const value: CartContextType = {
+    lines,
+    count: lines.reduce((s, l) => s + l.qty, 0),
+    subtotal: lines.reduce((s, l) => s + l.qty * (l.product.price ?? 0), 0),
+    add: (id) => setItems((c) => ({ ...c, [id]: Math.min(MAX_QTY, (c[id] ?? 0) + 1) })),
+    setQty: (id, qty) =>
+      setItems((c) => {
+        const next = { ...c };
+        if (qty <= 0) delete next[id];
+        else next[id] = Math.min(MAX_QTY, qty);
+        return next;
+      }),
+    clear: () => setItems({}),
+    open,
+    setOpen,
+  };
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+};
+
+export const useCart = () => {
+  const ctx = useContext(CartContext);
+  if (!ctx) throw new Error("useCart must be used within a CartProvider");
+  return ctx;
+};
