@@ -2,8 +2,8 @@
 //
 // Every piece is printed by us from a design by AGo3D (MakerWorld @Adamuss).
 // Selling prints of these designs is covered by the designer's MakerWorld Commercial
-// License (bought 09.12.2026). Their photos and description texts are NOT covered by
-// default: upload them in the admin panel only with the designer's permission.
+// License (bought 09.12.2026). The designer gave written permission (09.12.2026) to use
+// the original model photos in the shop and promo material; their description texts are not used.
 //
 // Designs built on someone else's characters (films, games, cartoons, sports
 // trademarks) are NOT in this list on purpose: no licence lets us sell them.
@@ -27,7 +27,7 @@ export interface Product {
   price: number | null;
   /** Own description from the admin panel; empty = the generic text for its kind. */
   description: string;
-  /** Photo URLs (uploaded in the admin panel); empty = illustrated placeholder. */
+  /** Photo URLs: the designer's cover (public/products/<id>.webp) unless photos are uploaded in the admin panel. */
   images: string[];
   /** Hidden in the admin panel: not shown and cannot be ordered. */
   hidden: boolean;
@@ -327,7 +327,7 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   kind: kind ?? "goofy",
   price: null,
   description: "",
-  images: [],
+  images: [`/products/${id}.webp`],
   hidden: false,
 }));
 

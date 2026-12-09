@@ -32,7 +32,7 @@ export const mergeCatalog = (data: CatalogResponse | null): Product[] =>
       description: o.description?.trim() || "",
       price: num(o.price),
       hidden: !!o.hidden,
-      images: Array.isArray(o.images) ? o.images.map(imageUrl) : [],
+      images: Array.isArray(o.images) && o.images.length ? o.images.map(imageUrl) : p.images,
     };
   });
 
