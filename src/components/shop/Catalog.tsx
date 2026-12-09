@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { CATEGORIES, DESIGNER, PRODUCTS, type Category } from "@/data/products";
-import { SHOP_OPEN, fmtEur } from "@/data/shop";
+import { CATEGORIES, DESIGNER, type Category, type Product } from "@/data/products";
+import { fmtEur } from "@/data/shop";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
+import { useShop } from "@/contexts/ShopContext";
 import ProductArt from "./ProductArt";
+import ProductDialog from "./ProductDialog";
 
 const Catalog = () => {
   const { lang, t } = useLanguage();
   const { lines, add } = useCart();
+  const { products, open } = useShop();
   const [cat, setCat] = useState<Category | "all">("christmas");
+  const [selected, setSelected] = useState<Product | null>(null);
 
-  const shown = cat === "all" ? PRODUCTS : PRODUCTS.filter((p) => p.category === cat);
+  const shown = cat === "all" ? products : products.filter((p) => p.category === cat);
   const inCart = new Set(lines.map((l) => l.product.id));
 
   const tab = (key: Category | "all", label: string, n: number) => (
@@ -30,22 +34,30 @@ const Catalog = () => {
   return (
     <section id="stalls" className="relative z-10 container mx-auto px-4 pt-10">
       <div className="mb-8 flex flex-wrap justify-center gap-2">
-        {CATEGORIES.map((c) => tab(c, t.categories[c], PRODUCTS.filter((p) => p.category === c).length))}
-        {tab("all", t.all, PRODUCTS.length)}
+        {CATEGORIES.map((c) => tab(c, t.categories[c], products.filter((p) => p.category === c).length))}
+        {tab("all", t.all, products.length)}
       </div>
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((p) => {
-          const orderable = SHOP_OPEN && p.price !== null;
+          const orderable = open && p.price !== null;
           const added = inCart.has(p.id);
           return (
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
-              <div className="aspect-square">
+              <button onClick={() => setSelected(p)} className="relative aspect-square text-left" aria-label={p.title}>
                 <ProductArt product={p} />
-              </div>
+                {p.images.length > 1 && (
+                  <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">
+                    1/{p.images.length}
+                  </span>
+                )}
+              </button>
               <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                <h3 className="break-words text-lg leading-tight text-holly sm:text-xl [hyphens:auto]">{p.name[lang]}</h3>
-                <p className="line-clamp-3 text-xs text-muted-foreground sm:text-sm">{t.kindText[p.kind]}</p>
+                <button onClick={() => setSelected(p)} className="text-left">
+                  <h3 className="break-words text-base leading-tight text-holly sm:text-lg [hyphens:auto]">{p.title}</h3>
+                  {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
+                </button>
+                <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{p.description || t.kindText[p.kind]}</p>
                 <p className="text-[11px] text-muted-foreground/80">
                   {t.design}: {DESIGNER.name}
                 </p>
@@ -69,6 +81,8 @@ const Catalog = () => {
           );
         })}
       </ul>
+
+      <ProductDialog product={selected} onClose={() => setSelected(null)} />
     </section>
   );
 };

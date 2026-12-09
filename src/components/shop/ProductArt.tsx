@@ -1,6 +1,6 @@
 import type { Category, Product } from "@/data/products";
 
-// Illustrated stand-in until we have our own photo of the printed piece.
+// Product photo from the admin panel, or an illustrated stand-in until one is uploaded.
 const EMOJI: Record<string, string> = {
   nutcracker: "💂", santa: "🎅", reindeer: "🦌", "christmas-tree": "🎄", snowman: "⛄", "gingerbread-man": "🍪",
   "candy-cane": "🍭", bauble: "🔴", "bauble-2": "🟢", "bauble-3": "🟡", "present-1": "🎁", "present-2": "🎁",
@@ -37,9 +37,10 @@ const BG: Record<Category, [string, string]> = {
   easter: ["#d98aa6", "#7f4a8c"],
 };
 
-const ProductArt = ({ product }: { product: Product }) => {
-  if (product.photo) {
-    return <img src={product.photo} alt="" loading="lazy" className="h-full w-full object-cover" />;
+const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
+  const photo = src ?? product.images[0];
+  if (photo) {
+    return <img src={photo} alt={product.title} loading="lazy" decoding="async" className="h-full w-full bg-white object-cover" />;
   }
   const [a, b] = BG[product.category];
   return (

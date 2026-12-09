@@ -1,14 +1,16 @@
 // Alessandro Studio catalogue.
 //
 // Every piece is printed by us from a design by AGo3D (MakerWorld @Adamuss).
-// Selling prints of these designs needs the designer's MakerWorld Commercial
-// License: keep SHOP_OPEN in shop.ts false until it is in place.
+// Selling prints of these designs is covered by the designer's MakerWorld Commercial
+// License (bought 09.12.2026). Their photos and description texts are NOT covered by
+// default: upload them in the admin panel only with the designer's permission.
 //
 // Designs built on someone else's characters (films, games, cartoons, sports
 // trademarks) are NOT in this list on purpose: no licence lets us sell them.
 //
-// price: EUR per piece; null = not set yet (card shows "price soon", cannot be ordered).
-// photo: our own photo of the printed piece under /public/products/; empty = illustrated placeholder.
+// These are the defaults. Title, description, price, photos and "hidden" are edited live in
+// https://alessandro-studio.eu/admin/ and served by the shop API (see src/data/shop.ts);
+// the site merges them over this list at load time.
 
 export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "gifts" | "easter";
 
@@ -17,11 +19,18 @@ export interface Product {
   /** MakerWorld model id of the design (for the licence record and attribution). */
   mw: number;
   category: Category;
+  /** Title exactly as on MakerWorld; the admin panel can override it. */
+  title: string;
   name: { en: string; bg: string; ru: string };
   /** Flexi = articulated body; decor = sculptural single-colour piece. */
   kind: "goofy" | "flexi" | "articulated" | "decor" | "gift";
   price: number | null;
-  photo: string;
+  /** Own description from the admin panel; empty = the generic text for its kind. */
+  description: string;
+  /** Photo URLs (uploaded in the admin panel); empty = illustrated placeholder. */
+  images: string[];
+  /** Hidden in the admin panel: not shown and cannot be ordered. */
+  hidden: boolean;
 }
 
 type Row = [id: string, mw: number, category: Category, en: string, bg: string, ru: string, kind?: Product["kind"]];
@@ -165,14 +174,150 @@ const ROWS: Row[] = [
   ["bunny-egg-silhouette-classic", 2451531, "easter", "Bunny Egg Silhouette Classic", "Яйце със силует на заек (класика)", "Яйцо с силуэтом зайца (классика)", "decor"],
 ];
 
+// Exact model titles as the designer publishes them on MakerWorld (shown on the cards).
+const MW_TITLES: Record<number, string> = {
+  3768418: "Goofy series NUTCRACKER Movable Eyes NOAMS NOGLUE",
+  3726417: "Goofy series – SANTA Movable Eyes NO AMS",
+  3751390: "Goofy series – RUDOLPF reindeer Movable Eyes NOAMS",
+  3646040: "Goofy series – CHRISTMAS TREE Movable Eyes NOAMS",
+  3655378: "Goofy series – SNOWMAN Movable Eyes NOAMS",
+  3665067: "Goofy series – GINGERBREAD MAN Movable Eyes NOAMS",
+  3627549: "Goofy series – CANDY CANE Movable Eyes NOAMS",
+  3612851: "Goofy series – BAUBLE Movable Eyes NOAMS CHRISTMAS",
+  3709459: "Goofy series – BAUBLE #2 Movable Eyes NOAMS",
+  3760406: "Goofy series – BAUBLE #3 Movable Eyes NOAMS",
+  3678255: "Goofy series – PRESENT #1 Movable Eyes NOAMS",
+  3684712: "Goofy series – PRESENT #2 Movable Eyes NOAMS",
+  3740896: "Goofy series – HOT CHOCOLATE Movable Eyes NO AMS",
+  3579899: "Goofy series – PINECONE Movable Eyes NO AMS",
+  3564655: "Goofy series – LITTLE FAWN Movable Eyes NOAMS",
+  3538083: "Goofy series – HEDGEHOG Movable Eyes NOAMS",
+  3585795: "Goofy series – CHESTNUT Movable Eyes NO AMS",
+  3548740: "Goofy series – MUSHROOM Movable Eyes NOAMS",
+  3523336: "Goofy series – ACORN Movable Eyes NOAMS",
+  3521961: "Goofy series – LEAF Movable Eyes NOAMS",
+  3506238: "Goofy series – TURKEY Movable Eyes NOAMS",
+  3592427: "Goofy series – ROAST TURKEY Movable Eyes NO AMS",
+  3606507: "Goofy series – PIGEON Movable Eyes NO AMS",
+  3253910: "Goofy series– PUMPKIN Movable Eyes NOAMS HALLOWEEN",
+  3262485: "Goofy series– GHOST Movable Eyes NOAMS HALLOWEEN",
+  3325996: "Goofy series– WITCH Movable Eyes NOAMS Halloween",
+  3482680: "Goofy series–WITCH HAT Movable NO AMS",
+  3340468: "Goofy series – BLACK CAT Movable Eyes NO AMS",
+  3312516: "Goofy series– BAT Movable Eyes NOAMS Halloween",
+  3303178: "Goofy series– VAMPIRE Movable Eyes NOAMS Halloween",
+  3289516: "Goofy series– SKELETON Movable Eyes NO AMS",
+  3280524: "Goofy series– MUMMY Movable Eyes NO AMS halloween",
+  3407411: "Goofy series – ZOMBIE Movable Eyes NO AMS",
+  3378012: "Goofy series – WEREWOLF Movable Eyes NO AMS",
+  3350737: "Goofy series – GRIM REAPER Movable Eyes NO AMS",
+  3360391: "Goofy series – CANDLE Movable Eyes NOAMS halloween",
+  3440103: "Goofy series– SCARECROW Movable NO AMS halloween",
+  3451610: "Goofy series– GRAVESTONES Movable NO AMS halloween",
+  2209587: "Grim reaper",
+  2666727: "Goofy series – CAT Movable Eyes NOAMS",
+  2731295: "Goofy series – DOG Movable Eyes NOAMS",
+  2721883: "Goofy series – FOXIE Movable Eyes NOAMS",
+  3210281: "Goofy series – RACCOON Movable Eyes NO AMS",
+  2805497: "Goofy series – SQUIRREL Movable Eyes NOAMS",
+  2881578: "Goofy series – OWL Movable Eyes NOAMS",
+  2823505: "Goofy series – PENGUIN Movable Eyes NOAMS",
+  2922368: "Goofy series – PANDA Movable Eyes NOAMS",
+  2712761: "Goofy series – KOALA Movable Eyes NOAMS",
+  2583844: "GOOFY SERIES – CAPYBARA! Movable Eyes NOAMS",
+  2690534: "Goofy series – AXOLOTL Movable Eyes NOAMS",
+  2716305: "Goofy series – Dragon Movable Eyes NOAMS",
+  2672759: "Goofy series – TRICERATOPS Movable Eyes NOAMS",
+  2776672: "Goofy series – TURTLE Movable Eyes NOAMS",
+  2773669: "Goofy series – FROG Movable Eyes NOAMS",
+  2818431: "Goofy series – DUCK Movable Eyes NOAMS",
+  2782172: "Goofy series – GOOSE Movable Eyes NOAMS",
+  2577131: "GOOFY SERIES – CHICKEN! (Movable Eyes)",
+  2622406: "Goofy Series – Pig Cute & Goofy",
+  2678949: "Goofy series – COW Movable Eyes NOAMS",
+  3022895: "Goofy series – HIGHLAND COW Movable Eyes NOAMS",
+  3084898: "Goofy series – SHEEP Movable Eyes NOAMS",
+  2983886: "Goofy series – GOAT Movable Eyes NOAMS",
+  3004008: "Goofy series – LAMA Movable Eyes NOAMS",
+  2801219: "Goofy series – HORSE Movable Eyes NOAMS",
+  2959589: "Goofy series – ELEPHANT Movable Eyes NOAMS",
+  3157204: "Goofy series – GIRAFFE Movable Eyes NO AMS",
+  3165404: "Goofy series – RHINO Movable Eyes NO AMS",
+  2653141: "Goofy serier – HIPPO Movable Eyes NOAMS",
+  3137896: "Goofy series – MONKEY Movable Eyes NOAMS",
+  2630243: "GOOFY SERIES – BEAVER Movable Eyes NOAMS",
+  2830620: "Goofy series – PLATYPUS Movable Eyes NOAMS",
+  2861678: "Goofy series – MOUSE Movable Eyes NOAMS",
+  2761022: "Goofy series – BEAR MOM Movable Eyes NOAMS",
+  2842876: "Goofy series – BEAR heart Movable Eyes NOAMS",
+  3011780: "Goofy series – EXOTIC CAT Movable Eyes NOAMS",
+  2753010: "Goofy series – PUGGY Movable Eyes NOAMS",
+  2748437: "Goofy series – FRENCHIE Movable Eyes NOAMS",
+  3030380: "Goofy series – BOSTON TERRIER Movable Eyes NOAMS",
+  2852255: "Goofy series – CHAMELEON Movable Eyes NOAMS",
+  2930381: "Goofy series – SNAIL Movable Eyes NOAMS",
+  3052985: "Goofy series – WORM Movable Eyes NOAMS",
+  3116812: "Goofy series – SPIDER Movable Eyes NOAMS",
+  3088148: "Goofy series – CRAB Movable Eyes NOAMS",
+  2657841: "GOOFY SERIES – OCTOPUS Movable Eyes NOAMS",
+  3070382: "Goofy series – JELLYFISH Movable Eyes NOAMS",
+  2939657: "Goofy series – SHARK Movable Eyes NOAMS",
+  2994396: "Goofy series – PUFFERFISH Movable Eyes NOAMS",
+  2739910: "Goofy series – BLOBFISH Movable Eyes NOAMS",
+  2925760: "Goofy series – FLAMINGO Movable Eyes NOAMS",
+  2965416: "Goofy series – MOAI Movable Eyes NOAMS",
+  2871463: "Goofy Flexi series – CHAMELEON flexi, Movable Eyes",
+  2787210: "Mini Goofy series – GOOSE flexi, Movable Eyes",
+  2764781: "Mini Goofy series – OCTOPUS flexi, Movable Eyes",
+  2735756: "Mini Goofy series – DOG flexi, Movable Eyes",
+  2727388: "Mini Goofy series – CAT flexi, Movable Eyes",
+  2643942: "GOOFY BABY SNAKE – Cute Version Flexi Movable Eyes",
+  2400509: "Cute Brontosaurus Dinosaur Flexi Dino Articulated",
+  2178318: "Flexi Snake",
+  2197903: "Cute swan",
+  2794857: "Spiral Butterfly Decor – Elegant Sculptural",
+  2646683: "Spiral Wolf Decor – Elegant Sculptural",
+  2635492: "Spiral Phoenix Decor – Elegant Sculptural",
+  2501368: "Twisted Rose Sculpture – Elegant 3D Printed Flower",
+  2516043: "Twisted Lily Sculpture - Elegant Spiral Flower",
+  2486605: "Spiral Tulip Flower Easy Print Decorative",
+  2595074: "Spiral Daisy Sculpture Twisted Flower",
+  2564255: "Twisted Sunflower Sculpture – Elegant 3D Print",
+  2545674: "Elegant Calla Lily – Decor Easy Print NoSuport",
+  2460245: "Elegant Spiral Rabbit",
+  2477819: "Minimalist Line Rabbit Sculpture",
+  2477801: "Minimalist Rabbit Sculpture decor",
+  2214389: "BOX BUTTERFLY",
+  2203705: "Deer decor",
+  2349476: "Low poly dog doberman",
+  2359736: "Dino Cave – Dinosaur Hideout (NO AMS)",
+  2333849: "Ice cave",
+  2315980: "Orange Cave – 3D Printable Animal Shelter",
+  2345906: "Floating Heart Keychain",
+  2312055: "Heartbeat LOVE Keychain – Easy 3D Print",
+  2269628: "Ghosts in love (Valentine's Day)",
+  2333542: "Double bowl",
+  2557520: "Goofy Easter Bunny with Movable Eyes",
+  2611945: "Sleeping Bunny and egg - easter - easy print",
+  2568795: "Sleeping Bunny Easter – Cute Decorative",
+  2611849: "SPIRAL EASTER EGG",
+  2537236: "Bunny Cute Easy Print Decoration (No Supports)",
+  2490176: "Crystal Easter Bunny Decorative 3D Print",
+  2453317: "Easter Bunny – Decorative Egg Silhouette v2",
+  2451531: "Easter Bunny – Decorative Egg Silhouette",
+};
+
 export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
   mw,
   category,
+  title: MW_TITLES[mw] ?? en,
   name: { en, bg, ru },
   kind: kind ?? "goofy",
   price: null,
-  photo: "",
+  description: "",
+  images: [],
+  hidden: false,
 }));
 
 export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts", "easter"];

@@ -1,0 +1,351 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, Trash2 } from "lucide-react";
+import { CATEGORIES, PRODUCTS, type Category, type Product } from "@/data/products";
+import { CATALOG_API, imageUrl } from "@/data/shop";
+import type { CatalogResponse } from "@/contexts/ShopContext";
+import { DICT } from "@/i18n";
+
+const RU = DICT.ru;
+import { AuthError, adminCall, errorText, getToken, preparePhoto, setToken } from "./api";
+
+const input = "w-full rounded-lg border-2 border-border bg-white px-3 py-2 text-sm focus:border-holly focus:outline-none";
+const btn = "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
+
+// ---------- Login ----------
+const Login = ({ onIn }: { onIn: () => void }) => {
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await adminCall<{ token: string }>("login", { password: pw });
+      setToken(r.token);
+      setPw("");
+      onIn();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mx-auto mt-24 max-w-sm space-y-4 rounded-2xl border-2 border-border bg-card p-6">
+      <h1 className="font-festive text-3xl text-holly">Alessandro Studio</h1>
+      <p className="text-sm text-muted-foreground">Вход для администратора.</p>
+      <input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Пароль" className={input} autoFocus />
+      {err && <p className="text-sm font-semibold text-holly">{err}</p>}
+      <button disabled={busy || !pw} className={`${btn} w-full bg-holly text-white`}>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />} Войти
+      </button>
+    </form>
+  );
+};
+
+// ---------- Shop settings ----------
+const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAuth: () => void }) => {
+  const [bg, setBg] = useState(settings.shipping_bg ?? "");
+  const [eu, setEu] = useState(settings.shipping_eu ?? "");
+  const [email, setEmail] = useState(settings.contact_email ?? "");
+  const [open, setOpen] = useState(settings.shop_open === "true");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    setMsg("");
+    try {
+      await adminCall("settings", { shipping_bg: bg.replace(",", "."), shipping_eu: eu.replace(",", "."), contact_email: email, shop_open: open });
+      setMsg("Сохранено ✓");
+    } catch (e) {
+      if (e instanceof AuthError) return onAuth();
+      setMsg(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="space-y-3 rounded-2xl border-2 border-border bg-card p-4">
+      <h2 className="text-xl font-extrabold text-holly">Магазин</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-sm font-semibold">
+          Доставка по Болгарии, €
+          <input value={bg} onChange={(e) => setBg(e.target.value)} inputMode="decimal" className={input} placeholder="например 5" />
+        </label>
+        <label className="text-sm font-semibold">
+          Доставка по ЕС, €
+          <input value={eu} onChange={(e) => setEu(e.target.value)} inputMode="decimal" className={input} placeholder="например 12" />
+        </label>
+        <label className="text-sm font-semibold">
+          E-mail магазина (в подвале сайта)
+          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={input} placeholder="необязательно" />
+        </label>
+      </div>
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} className="h-5 w-5 accent-[hsl(var(--holly))]" />
+        Магазин открыт: покупатели могут оформлять заказы (нужны обе суммы доставки; товар без цены заказать нельзя)
+      </label>
+      <div className="flex items-center gap-3">
+        <button onClick={save} disabled={busy} className={`${btn} bg-holly text-white`}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Сохранить
+        </button>
+        <span className="text-sm text-muted-foreground">{msg}</span>
+      </div>
+    </section>
+  );
+};
+
+// ---------- One product ----------
+interface Raw {
+  title: string | null;
+  description: string | null;
+  price: number | string | null;
+  hidden: boolean;
+  images: string[];
+}
+
+const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () => void }) => {
+  const initial = useMemo(
+    () => ({
+      title: raw?.title?.trim() || p.title,
+      description: raw?.description ?? "",
+      price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
+      hidden: !!raw?.hidden,
+    }),
+    [raw, p.title],
+  );
+  const [f, setF] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [images, setImages] = useState<string[]>(raw?.images ?? []);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const dirty = JSON.stringify(f) !== JSON.stringify(saved);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setMsg("");
+    try {
+      await fn();
+    } catch (e) {
+      if (e instanceof AuthError) return onAuth();
+      setMsg(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = () =>
+    run(async () => {
+      const price = f.price.trim().replace(",", ".");
+      await adminCall("save", { id: p.id, title: f.title, description: f.description, price, hidden: f.hidden });
+      setSaved(f);
+      setMsg("Сохранено ✓");
+    });
+
+  const upload = (files: FileList | null) =>
+    run(async () => {
+      if (!files) return;
+      let list = images;
+      for (const file of Array.from(files)) {
+        if (list.length >= 8) throw new Error("too_many_images");
+        setMsg(`Загружаю ${file.name}…`);
+        const photo = await preparePhoto(file);
+        const r = await adminCall<{ images: string[] }>("upload", { id: p.id, ...photo });
+        list = r.images;
+        setImages(list);
+      }
+      setMsg("Фото загружено ✓");
+    });
+
+  const setOrder = (next: string[]) =>
+    run(async () => {
+      const r = await adminCall<{ images: string[] }>("images", { id: p.id, images: next });
+      setImages(r.images ?? next);
+    });
+
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...images];
+    const j = i + d;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    setOrder(next);
+  };
+  const remove = (i: number) => {
+    if (!window.confirm("Удалить это фото?")) return;
+    setOrder(images.filter((_, n) => n !== i));
+  };
+
+  return (
+    <li className={`space-y-3 rounded-2xl border-2 bg-card p-4 ${f.hidden ? "border-dashed border-muted-foreground/40 opacity-75" : "border-border"}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {RU.categories[p.category]} · {p.name.ru} · <code>{p.id}</code>
+        </p>
+        <a href={`https://makerworld.com/en/models/${p.mw}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-holly underline">
+          Модель на MakerWorld <ExternalLink className="h-3 w-3" />
+        </a>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {images.map((id, i) => (
+          <div key={id} className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-border">
+            <img src={imageUrl(id)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            {i === 0 && <span className="absolute left-1 top-1 rounded bg-holly px-1 text-[10px] font-bold text-white">главное</span>}
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/50 text-white">
+              <button onClick={() => move(i, -1)} disabled={busy || i === 0} className="p-1 disabled:opacity-30" aria-label="Левее">
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button onClick={() => remove(i)} disabled={busy} className="p-1" aria-label="Удалить">
+                <Trash2 className="h-4 w-4" />
+              </button>
+              <button onClick={() => move(i, 1)} disabled={busy || i === images.length - 1} className="p-1 disabled:opacity-30" aria-label="Правее">
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+        {images.length < 8 && (
+          <label className={`flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-holly/50 text-xs font-bold text-holly ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            <ImagePlus className="h-6 w-6" /> Добавить фото
+            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => (upload(e.target.files), (e.target.value = ""))} />
+          </label>
+        )}
+      </div>
+
+      <label className="block text-sm font-semibold">
+        Название
+        <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} className={input} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Описание <span className="font-normal text-muted-foreground">(пусто = стандартный текст сайта)</span>
+        <textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={4} className={input} placeholder={RU.kindText[p.kind]} />
+      </label>
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="text-sm font-semibold">
+          Цена, €
+          <input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" placeholder="нет цены" className={`${input} w-32`} />
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
+          <input type="checkbox" checked={f.hidden} onChange={(e) => setF({ ...f, hidden: e.target.checked })} className="h-5 w-5" />
+          Скрыть с сайта
+        </label>
+        <button onClick={save} disabled={busy || !dirty} className={`${btn} bg-holly text-white`}>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Сохранить
+        </button>
+        <span className="pb-2 text-sm text-muted-foreground">{msg}</span>
+      </div>
+    </li>
+  );
+};
+
+// ---------- Page ----------
+const AdminApp = () => {
+  const [authed, setAuthed] = useState(!!getToken());
+  const [data, setData] = useState<CatalogResponse | null>(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [cat, setCat] = useState<Category | "all">("all");
+  const [q, setQ] = useState("");
+  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden">("");
+
+  const onAuth = useCallback(() => {
+    setToken("");
+    setAuthed(false);
+  }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    adminCall("check").catch((e) => e instanceof AuthError && onAuth());
+    fetch(CATALOG_API, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setData(d))
+      .catch(() => setLoadErr("Не удалось загрузить каталог. Обновите страницу."));
+  }, [authed, onAuth]);
+
+  if (!authed) return <Login onIn={() => setAuthed(true)} />;
+
+  const logout = async () => {
+    try {
+      await adminCall("logout");
+    } catch {
+      /* ignore */
+    }
+    onAuth();
+  };
+
+  const raw = (data?.products ?? {}) as Record<string, Raw>;
+  const needle = q.trim().toLowerCase();
+  const list = PRODUCTS.filter((p) => {
+    const r = raw[p.id];
+    if (cat !== "all" && p.category !== cat) return false;
+    if (only === "noprice" && r?.price !== null && r?.price !== undefined) return false;
+    if (only === "nophoto" && (r?.images?.length ?? 0) > 0) return false;
+    if (only === "hidden" && !r?.hidden) return false;
+    if (!needle) return true;
+    return [p.id, p.title, r?.title ?? "", p.name.ru, p.name.en, p.name.bg].some((s) => s.toLowerCase().includes(needle));
+  });
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-festive text-3xl text-holly">Alessandro Studio · админка</h1>
+          <a href="/" target="_blank" rel="noopener noreferrer" className="text-sm text-holly underline">
+            Открыть сайт
+          </a>
+        </div>
+        <button onClick={logout} className={`${btn} border-2 border-border bg-card`}>
+          <LogOut className="h-4 w-4" /> Выйти
+        </button>
+      </header>
+
+      {loadErr && <p className="font-semibold text-holly">{loadErr}</p>}
+      {!data && !loadErr && (
+        <p className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Загрузка…
+        </p>
+      )}
+
+      {data && (
+        <>
+          <Settings settings={data.settings ?? {}} onAuth={onAuth} />
+
+          <section className="space-y-3">
+            <h2 className="text-xl font-extrabold text-holly">Товары ({list.length} из {PRODUCTS.length})</h2>
+            <p className="text-sm text-muted-foreground">
+              Фото и описания автора с MakerWorld ставьте только с его разрешения. Изменения видны на сайте сразу после «Сохранить» (обновите страницу сайта).
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" className={`${input} max-w-xs`} />
+              <select value={cat} onChange={(e) => setCat(e.target.value as Category | "all")} className={`${input} w-auto`}>
+                <option value="all">Все разделы</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {RU.categories[c]}
+                  </option>
+                ))}
+              </select>
+              <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)} className={`${input} w-auto`}>
+                <option value="">Все товары</option>
+                <option value="noprice">Без цены</option>
+                <option value="nophoto">Без фото</option>
+                <option value="hidden">Скрытые</option>
+              </select>
+            </div>
+            <ul className="space-y-4">
+              {list.map((p) => (
+                <ProductEditor key={p.id} p={p} raw={raw[p.id]} onAuth={onAuth} />
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default AdminApp;

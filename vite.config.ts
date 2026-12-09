@@ -18,5 +18,12 @@ export default defineConfig(({ mode }) => ({
   build: {
     assetsDir: "assets",
     sourcemap: true,
+    rollupOptions: {
+      // The shop and the owner's admin panel (/admin/) are separate pages and bundles.
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        admin: path.resolve(__dirname, "admin/index.html"),
+      },
+    },
   },
 }));

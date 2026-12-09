@@ -1,31 +1,30 @@
 // Shop configuration. Prices are in EUR.
 //
-// SHOP_OPEN stays false until (1) the designer's commercial licence is in place,
-// (2) every listed piece has a price and (3) both shipping prices are set.
-// While it is false the site shows the catalogue with an honest "opening soon"
-// note and no order button.
-
-export const SHOP_OPEN = false;
+// Prices, shipping, the "shop open" switch and the contact e-mail are set by the owner in
+// https://alessandro-studio.eu/admin/ and served by CATALOG_API (n8n workflow
+// "[77 SHOP] Alessandro Studio Admin"). The order endpoint re-reads the same data, so the
+// site cannot be used to change a price. While the shop is closed the site shows the
+// catalogue with an honest "opening soon" note and no order button.
 
 export type ShippingZone = "bg" | "eu";
 
-/** Fixed shipping per order, EUR. null = not set yet. */
-export const SHIPPING: Record<ShippingZone, number | null> = {
-  bg: null, // TODO(Alexander): Bulgaria
-  eu: null, // TODO(Alexander): rest of the EU
-};
+const N8N = "https://n8n.aibyteconsult.com/webhook";
+
+/** Public catalogue overrides + shop settings. */
+export const CATALOG_API = `${N8N}/alessandro-catalog`;
+/** Product photo by id. */
+export const imageUrl = (id: string) => `${N8N}/alessandro-img?id=${encodeURIComponent(id)}`;
+/** Admin API (password login, edits). */
+export const ADMIN_API = `${N8N}/alessandro-admin`;
 
 /** Order endpoint (n8n). It recomputes the total server-side and returns the Revolut payment link. */
-export const ORDER_API = "https://n8n.aibyteconsult.com/webhook/alessandro-shop-order";
+export const ORDER_API = `${N8N}/alessandro-shop-order`;
 
 export const EU_COUNTRIES = [
   "Austria", "Belgium", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France",
   "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta",
   "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden",
 ] as const;
-
-/** Shop contact address; empty = hidden until Alexander gives one. */
-export const CONTACT_EMAIL = "";
 
 /** Whole euros print as "12", fractions as "12.50". */
 export const fmtEur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
