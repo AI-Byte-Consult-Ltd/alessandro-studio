@@ -42,6 +42,21 @@ const Orders = ({ onAuth }: { onAuth: () => void }) => {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
+  // Statuses the owner chose to hide (kept in this browser).
+  const [hidden, setHidden] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("as_admin_hidden_status") || "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleHidden = (k: string) =>
+    setHidden((list) => {
+      const next = list.includes(k) ? list.filter((x) => x !== k) : [...list, k];
+      localStorage.setItem("as_admin_hidden_status", JSON.stringify(next));
+      return next;
+    });
 
   const load = useCallback(async () => {
     setErr("");
@@ -72,6 +87,8 @@ const Orders = ({ onAuth }: { onAuth: () => void }) => {
   };
 
   const waiting = (orders ?? []).filter((o) => o.status === "awaiting_payment").length;
+  const count = (k: string) => (orders ?? []).filter((o) => o.status === k).length;
+  const shown = (orders ?? []).filter((o) => !hidden.includes(o.status));
 
   return (
     <section className="space-y-3 rounded-2xl border-2 border-border bg-card p-4">
@@ -83,11 +100,30 @@ const Orders = ({ onAuth }: { onAuth: () => void }) => {
           <RefreshCw className="h-4 w-4" /> Обновить
         </button>
       </div>
+      {orders && orders.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Показывать:</span>
+          {Object.entries(STATUS).map(([k, v]) => {
+            const on = !hidden.includes(k);
+            return (
+              <button
+                key={k}
+                onClick={() => toggleHidden(k)}
+                aria-pressed={on}
+                className={`rounded-full border-2 px-3 py-1 font-bold ${on ? `border-transparent ${v.cls}` : "border-border bg-white text-muted-foreground line-through"}`}
+              >
+                {v.label} ({count(k)})
+              </button>
+            );
+          })}
+        </div>
+      )}
       {err && <p className="text-sm font-semibold text-holly">{err}</p>}
       {!orders && !err && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Загрузка…</p>}
       {orders && orders.length === 0 && <p className="text-sm text-muted-foreground">Заказов пока нет.</p>}
+      {orders && orders.length > 0 && shown.length === 0 && <p className="text-sm text-muted-foreground">Все заказы скрыты фильтром.</p>}
       <div className="space-y-3">
-        {(orders ?? []).map((o) => {
+        {shown.map((o) => {
           const st = STATUS[o.status] ?? { label: o.status, cls: "bg-gray-100" };
           return (
             <article key={o.ref} className="space-y-2 rounded-xl border-2 border-border bg-white p-3 text-sm">
@@ -170,6 +206,12 @@ const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAu
   const [bg, setBg] = useState(settings.shipping_bg ?? "");
   const [eu, setEu] = useState(settings.shipping_eu ?? "");
   const [email, setEmail] = useState(settings.contact_email ?? "");
+  const [owner, setOwner] = useState<string | null>(null);
+  useEffect(() => {
+    adminCall<{ owner_email?: string }>("check")
+      .then((r) => setOwner(r.owner_email ?? ""))
+      .catch(() => setOwner(""));
+  }, []);
   const [open, setOpen] = useState(settings.shop_open === "true");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -178,7 +220,7 @@ const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAu
     setBusy(true);
     setMsg("");
     try {
-      await adminCall("settings", { shipping_bg: bg.replace(",", "."), shipping_eu: eu.replace(",", "."), contact_email: email, shop_open: open });
+      await adminCall("settings", { shipping_bg: bg.replace(",", "."), shipping_eu: eu.replace(",", "."), contact_email: email, shop_open: open, ...(owner === null ? {} : { owner_email: owner }) });
       setMsg("Сохранено ✓");
     } catch (e) {
       if (e instanceof AuthError) return onAuth();
@@ -205,6 +247,10 @@ const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAu
           <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={input} placeholder="необязательно" />
         </label>
       </div>
+      <label className="block text-sm font-semibold">
+        E-mail для уведомлений о новых заказах (не показывается на сайте)
+        <input value={owner ?? ""} onChange={(e) => setOwner(e.target.value)} disabled={owner === null} type="email" className={input} placeholder="ваш e-mail" />
+      </label>
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} className="h-5 w-5 accent-[hsl(var(--holly))]" />
         Магазин открыт: покупатели могут оформлять заказы (нужна доставка по Болгарии; без суммы по ЕС зона ЕС показывается «ожидается»; товар без цены заказать нельзя)
