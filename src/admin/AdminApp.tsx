@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, MapPin, RefreshCw, Trash2 } from "lucide-react";
 import { CATEGORIES, PRODUCTS, type Category, type Product } from "@/data/products";
 import { CATALOG_API, imageUrl } from "@/data/shop";
 import type { CatalogResponse } from "@/contexts/ShopContext";
@@ -10,6 +10,125 @@ import { AuthError, adminCall, errorText, getToken, preparePhoto, setToken } fro
 
 const input = "w-full rounded-lg border-2 border-border bg-white px-3 py-2 text-sm focus:border-holly focus:outline-none";
 const btn = "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
+
+// ---------- Orders ----------
+interface OrderItem { id: string; name: string; qty: number; price: number }
+interface Order {
+  ref: string;
+  created_at: string;
+  items: OrderItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  customer_name: string;
+  email: string;
+  phone: string;
+  locker_id: string;
+  locker_address: string;
+  locker_postal: string | null;
+  note: string | null;
+  status: string;
+  email_sent: boolean;
+}
+const STATUS: Record<string, { label: string; cls: string }> = {
+  awaiting_payment: { label: "Ждёт оплаты", cls: "bg-amber-100 text-amber-900" },
+  paid: { label: "Оплачен", cls: "bg-green-100 text-green-900" },
+  shipped: { label: "Отправлен", cls: "bg-sky-100 text-sky-900" },
+  cancelled: { label: "Отменён", cls: "bg-gray-200 text-gray-700" },
+};
+const eur = (n: number) => "€" + Number(n).toFixed(2);
+
+const Orders = ({ onAuth }: { onAuth: () => void }) => {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    setErr("");
+    try {
+      const r = await adminCall<{ orders: Order[] }>("orders");
+      setOrders(r.orders ?? []);
+    } catch (e) {
+      if (e instanceof AuthError) return onAuth();
+      setErr(errorText(e));
+    }
+  }, [onAuth]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const setStatus = async (ref: string, status: string) => {
+    setBusy(ref);
+    try {
+      await adminCall("order_status", { ref, status });
+      setOrders((list) => (list ?? []).map((o) => (o.ref === ref ? { ...o, status } : o)));
+    } catch (e) {
+      if (e instanceof AuthError) return onAuth();
+      setErr(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const waiting = (orders ?? []).filter((o) => o.status === "awaiting_payment").length;
+
+  return (
+    <section className="space-y-3 rounded-2xl border-2 border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl font-extrabold text-holly">
+          Заказы {orders ? `(${orders.length}${waiting ? `, ждут оплаты: ${waiting}` : ""})` : ""}
+        </h2>
+        <button onClick={load} className={`${btn} border-2 border-border bg-white`}>
+          <RefreshCw className="h-4 w-4" /> Обновить
+        </button>
+      </div>
+      {err && <p className="text-sm font-semibold text-holly">{err}</p>}
+      {!orders && !err && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Загрузка…</p>}
+      {orders && orders.length === 0 && <p className="text-sm text-muted-foreground">Заказов пока нет.</p>}
+      <div className="space-y-3">
+        {(orders ?? []).map((o) => {
+          const st = STATUS[o.status] ?? { label: o.status, cls: "bg-gray-100" };
+          return (
+            <article key={o.ref} className="space-y-2 rounded-xl border-2 border-border bg-white p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-extrabold">{o.ref}</span>
+                <span className="text-muted-foreground">{new Date(o.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Sofia" })}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${st.cls}`}>{st.label}</span>
+              </div>
+              <ul className="space-y-0.5">
+                {o.items.map((it) => (
+                  <li key={it.id} className="flex justify-between gap-2">
+                    <span>{it.name} × {it.qty}</span>
+                    <span className="tabular-nums">{eur(it.price * it.qty)}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between gap-2 text-muted-foreground"><span>Доставка BOX NOW</span><span className="tabular-nums">{eur(o.shipping)}</span></li>
+                <li className="flex justify-between gap-2 font-extrabold"><span>Итого</span><span className="tabular-nums">{eur(o.total)}</span></li>
+              </ul>
+              <p className="flex gap-1.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-holly" /><span>{o.locker_address}{o.locker_postal ? `, ${o.locker_postal}` : ""} <span className="text-muted-foreground">(автомат {o.locker_id})</span></span></p>
+              <p>{o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a> · <a className="underline" href={`mailto:${o.email}`}>{o.email}</a></p>
+              {o.note && <p className="text-muted-foreground">«{o.note}»</p>}
+              <p className="text-xs text-muted-foreground">{o.email_sent ? "Письмо покупателю отправлено" : "Письмо покупателю не ушло"}</p>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(STATUS).map(([k, v]) => (
+                  <button
+                    key={k}
+                    disabled={busy === o.ref || o.status === k}
+                    onClick={() => setStatus(o.ref, k)}
+                    className={`${btn} border-2 ${o.status === k ? "border-holly bg-holly text-white" : "border-border bg-white"}`}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
 
 // ---------- Login ----------
 const Login = ({ onIn }: { onIn: () => void }) => {
@@ -312,12 +431,13 @@ const AdminApp = () => {
 
       {data && (
         <>
+          <Orders onAuth={onAuth} />
           <Settings settings={data.settings ?? {}} onAuth={onAuth} />
 
           <section className="space-y-3">
             <h2 className="text-xl font-extrabold text-holly">Товары ({list.length} из {PRODUCTS.length})</h2>
             <p className="text-sm text-muted-foreground">
-              Фото и описания автора с MakerWorld ставьте только с его разрешения. Изменения видны на сайте сразу после «Сохранить» (обновите страницу сайта).
+              У каждого товара по умолчанию стоит фото автора (разрешение есть); свои фото заменяют его. Изменения видны на сайте сразу после «Сохранить» (обновите страницу сайта).
             </p>
             <div className="flex flex-wrap gap-2">
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" className={`${input} max-w-xs`} />
