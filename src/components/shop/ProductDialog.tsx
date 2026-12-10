@@ -1,3 +1,4 @@
+import { descFor } from "@/data/products";
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -50,7 +51,7 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
         )}
         <div className="shrink-0 space-y-1">
           {lang !== "en" && <p className="text-sm font-semibold text-muted-foreground">{product.name[lang]}</p>}
-          <p className="line-clamp-3 whitespace-pre-line text-sm sm:line-clamp-none">{product.description || t.kindText[product.kind]}</p>
+          <p className="line-clamp-3 whitespace-pre-line text-sm sm:line-clamp-none">{descFor(product.description, lang) || t.kindText[product.kind]}</p>
         </div>
         <div className="flex shrink-0 items-center justify-between gap-3 border-t pt-3">
           <span className="flex flex-col">

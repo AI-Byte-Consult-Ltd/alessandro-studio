@@ -347,3 +347,21 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
 export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts", "easter"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
+
+/**
+ * Owner's description text for one language. The admin stores either one plain text (all languages)
+ * or JSON {"en": "...", "bg": "..."} when the texts differ per language. Empty = the site's standard text.
+ */
+export const descFor = (raw: string | null | undefined, lang: string): string => {
+  const s = (raw ?? "").trim();
+  if (!s) return "";
+  if (s.startsWith("{")) {
+    try {
+      const o = JSON.parse(s) as Record<string, unknown>;
+      if (o && typeof o === "object") return String(o[lang] ?? o.en ?? o.bg ?? "").trim();
+    } catch {
+      /* plain text that starts with "{" */
+    }
+  }
+  return s;
+};

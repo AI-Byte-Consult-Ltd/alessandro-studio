@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, MapPin, RefreshCw, Trash2 } from "lucide-react";
-import { CATEGORIES, PRODUCTS, type Category, type Product } from "@/data/products";
+import { CATEGORIES, PRODUCTS, descFor, type Category, type Product } from "@/data/products";
 import { CATALOG_API, imageUrl } from "@/data/shop";
 import type { CatalogResponse } from "@/contexts/ShopContext";
 import { DICT } from "@/i18n";
@@ -288,13 +288,15 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
   const initial = useMemo(
     () => ({
       title: raw?.title?.trim() || p.title,
-      description: raw?.description ?? "",
+      // Pre-filled with exactly what the site shows now (owner's word 10.12): his own text or the standard one.
+      descEn: descFor(raw?.description, "en") || DICT.en.kindText[p.kind],
+      descBg: descFor(raw?.description, "bg") || DICT.bg.kindText[p.kind],
       price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
       hidden: !!raw?.hidden,
       stock: ["in_stock", "sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
       qty: raw?.stock_qty === null || raw?.stock_qty === undefined ? "" : String(raw.stock_qty),
     }),
-    [raw, p.title],
+    [raw, p.title, p.kind],
   );
   const [f, setF] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -302,6 +304,8 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
+  // A field changed since the last save is highlighted, so it is clear what is being edited.
+  const ed = (k: keyof typeof f) => (f[k] !== saved[k] ? " !border-amber-500 !bg-amber-50" : "");
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -327,8 +331,13 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       // 0 pieces left = Sold Out, as on the site.
       if (f.stock === "available" && qty === 0) next = { ...f, stock: "sold_out", qty: "0" };
       if (f.stock !== "available" && next.stock !== "sold_out") next = { ...next, qty: "" };
+      const en = f.descEn.trim();
+      const bg = f.descBg.trim();
+      // Unchanged standard texts are stored as empty, so the site keeps its own per-language text.
+      const description =
+        en === DICT.en.kindText[p.kind] && bg === DICT.bg.kindText[p.kind] ? "" : en === bg ? en : JSON.stringify({ en, bg });
       await adminCall("save", {
-        id: p.id, title: f.title, description: f.description, price, hidden: f.hidden,
+        id: p.id, title: f.title, description, price, hidden: f.hidden,
         stock_status: f.stock, ...(f.stock === "available" ? { stock_qty: qty } : {}),
       });
       setF(next);
@@ -398,6 +407,12 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
             </div>
           </div>
         ))}
+        {images.length === 0 && (
+          <div className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-border">
+            <img src={`/products/${p.id}.webp`} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <span className="absolute left-1 top-1 rounded bg-holly px-1 text-[10px] font-bold text-white">на сайте сейчас</span>
+          </div>
+        )}
         {images.length < 8 && (
           <label className={`flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-holly/50 text-xs font-bold text-holly ${busy ? "pointer-events-none opacity-50" : ""}`}>
             <ImagePlus className="h-6 w-6" /> Добавить фото
@@ -406,18 +421,27 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
         )}
       </div>
 
+      {images.length === 0 && (
+        <p className="text-xs text-muted-foreground">Сейчас на сайте стандартное фото модели. Загрузите своё, и оно заменит его.</p>
+      )}
+
       <label className="block text-sm font-semibold">
         Название
-        <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} className={input} />
+        <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} className={input + ed("title")} />
       </label>
       <label className="block text-sm font-semibold">
-        Описание <span className="font-normal text-muted-foreground">(пусто = стандартный текст сайта)</span>
-        <textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} rows={4} className={input} placeholder={RU.kindText[p.kind]} />
+        Описание, English
+        <textarea value={f.descEn} onChange={(e) => setF({ ...f, descEn: e.target.value })} maxLength={2400} rows={3} className={input + ed("descEn")} />
       </label>
+      <label className="block text-sm font-semibold">
+        Описание, Български
+        <textarea value={f.descBg} onChange={(e) => setF({ ...f, descBg: e.target.value })} maxLength={2400} rows={3} className={input + ed("descBg")} />
+      </label>
+      {dirty && <p className="text-xs font-semibold text-amber-700">Есть несохранённые изменения (выделены жёлтым). Нажмите «Сохранить».</p>}
       <div className="flex flex-wrap items-end gap-4">
         <label className="text-sm font-semibold">
           Цена, €
-          <input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" placeholder="нет цены" className={`${input} w-32`} />
+          <input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" placeholder="нет цены" className={`${input} w-32${ed("price")}`} />
         </label>
         <label className="text-sm font-semibold">
           Наличие

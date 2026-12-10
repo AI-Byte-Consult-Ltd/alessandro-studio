@@ -1,3 +1,4 @@
+import { descFor } from "@/data/products";
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { CATEGORIES, canBuy, type Category, type Product } from "@/data/products";
@@ -61,7 +62,7 @@ const Catalog = () => {
                   <h3 className="break-words text-base leading-tight text-holly sm:text-lg [hyphens:auto]">{p.title}</h3>
                   {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
                 </button>
-                <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{p.description || t.kindText[p.kind]}</p>
+                <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{descFor(p.description, lang) || t.kindText[p.kind]}</p>
                 <StockLine product={p} />
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
