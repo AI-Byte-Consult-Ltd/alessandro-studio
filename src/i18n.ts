@@ -1,7 +1,9 @@
 import type { Category, Product } from "@/data/products";
 
 export type Lang = "en" | "bg" | "ru";
-export const LANGS: Lang[] = ["en", "bg", "ru"];
+/** Languages offered on the site. Russian is switched off (owner's word 10.12.2026) but its texts stay below:
+ *  add "ru" back here to turn it on again. */
+export const LANGS: Lang[] = ["en", "bg"];
 export const LANG_LABEL: Record<Lang, string> = { en: "EN", bg: "БГ", ru: "РУ" };
 
 const en = {
