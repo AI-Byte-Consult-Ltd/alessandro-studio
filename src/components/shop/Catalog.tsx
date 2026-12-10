@@ -36,7 +36,10 @@ const Catalog = () => {
   return (
     <section id="stalls" className="relative z-10 container mx-auto px-4 pt-10">
       <div className="mb-8 flex flex-wrap justify-center gap-2">
-        {CATEGORIES.map((c) => tab(c, t.categories[c], products.filter((p) => p.category === c).length))}
+        {/* A section whose pieces are all hidden in the admin panel is not shown. */}
+        {CATEGORIES.filter((c) => products.some((p) => p.category === c)).map((c) =>
+          tab(c, t.categories[c], products.filter((p) => p.category === c).length),
+        )}
         {tab("all", t.all, products.length)}
       </div>
 

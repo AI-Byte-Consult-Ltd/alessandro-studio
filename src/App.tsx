@@ -51,7 +51,7 @@ const Shop = () => {
     <>
       <SEO
         title="Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
-        description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments, forest animals and twisted sculptures. Коледен базар на 3D принтирани подаръци, доставка в България."
+        description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments and forest animals. Коледен базар на 3D принтирани подаръци, доставка в България."
         canonical="https://alessandro-studio.eu/"
         jsonLd={[
           { "@context": "https://schema.org", "@type": "Store", name: "Alessandro Studio", url: SITE + "/", image: SITE + "/og-image.jpg", address: { "@type": "PostalAddress", addressCountry: "BG" } },
