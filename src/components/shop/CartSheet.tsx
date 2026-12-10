@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Gift, Minus, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
@@ -7,9 +7,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { fmtEur } from "@/data/shop";
 import { maxQty } from "@/data/products";
 import Checkout from "./Checkout";
+import { fill } from "@/i18n";
 
 const CartSheet = () => {
-  const { lines, subtotal, setQty, open, setOpen } = useCart();
+  const { lines, subtotal, gifts, toNextGift, setQty, open, setOpen } = useCart();
   const { lang, t } = useLanguage();
   const [step, setStep] = useState<"cart" | "checkout">("cart");
 
@@ -47,7 +48,20 @@ const CartSheet = () => {
                       <span className="w-16 text-right tabular-nums">{fmtEur((product.price ?? 0) * qty)}</span>
                     </li>
                   ))}
+                  {gifts > 0 && (
+                    <li className="flex items-center gap-3 py-3 text-holly">
+                      <Gift className="h-5 w-5 shrink-0" />
+                      <span className="flex-1 font-semibold">{t.giftLine}</span>
+                      <span className="w-6 text-center tabular-nums">{gifts}</span>
+                      <span className="w-16 text-right font-bold">{t.giftFree}</span>
+                    </li>
+                  )}
                 </ul>
+                {toNextGift > 0 && (
+                  <p className="flex items-start gap-2 rounded-xl bg-gold/15 px-3 py-2 text-sm font-semibold text-pine-dark">
+                    <Gift className="mt-0.5 h-4 w-4 shrink-0 text-holly" /> {fill(gifts > 0 ? t.giftHintNext : t.giftHint, { n: toNextGift })}
+                  </p>
+                )}
                 <div className="flex justify-between font-bold">
                   <span>{t.subtotal}</span>
                   <span>{fmtEur(subtotal)}</span>

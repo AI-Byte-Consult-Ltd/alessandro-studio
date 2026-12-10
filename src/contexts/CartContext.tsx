@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { canBuy, maxQty, type Product } from "@/data/products";
+import { PROMO_EVERY, canBuy, maxQty, promoCount, type Product } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
 
 export interface CartLine {
@@ -11,6 +11,10 @@ interface CartContextType {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  /** Free mystery gifts earned (3 Christmas pieces = 1 gift). */
+  gifts: number;
+  /** Christmas pieces still missing for the next gift (0 when none are in the basket). */
+  toNextGift: number;
   add: (id: string) => void;
   setQty: (id: string, qty: number) => void;
   clear: () => void;
@@ -61,8 +65,11 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     return p ? maxQty(p, MAX_QTY) : MAX_QTY;
   };
 
+  const xmas = promoCount(lines);
   const value: CartContextType = {
     lines,
+    gifts: Math.floor(xmas / PROMO_EVERY),
+    toNextGift: xmas % PROMO_EVERY === 0 ? 0 : PROMO_EVERY - (xmas % PROMO_EVERY),
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * (l.product.price ?? 0), 0),
     add: (id) => setItems((c) => ({ ...c, [id]: Math.min(cap(id), (c[id] ?? 0) + 1) })),

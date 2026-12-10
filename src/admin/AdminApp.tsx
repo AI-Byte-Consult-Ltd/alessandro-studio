@@ -136,7 +136,7 @@ const Orders = ({ onAuth }: { onAuth: () => void }) => {
                 {o.items.map((it) => (
                   <li key={it.id} className="flex justify-between gap-2">
                     <span>{it.name} × {it.qty}</span>
-                    <span className="tabular-nums">{eur(it.price * it.qty)}</span>
+                    <span className="tabular-nums">{it.price ? eur(it.price * it.qty) : "бесплатно"}</span>
                   </li>
                 ))}
                 <li className="flex justify-between gap-2 text-muted-foreground"><span>Доставка BOX NOW</span><span className="tabular-nums">{eur(o.shipping)}</span></li>
