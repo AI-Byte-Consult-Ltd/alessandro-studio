@@ -135,6 +135,7 @@
   @media (min-width: 640px) {
     .flap-tile { width: 4.25rem; height: 4.25rem; }
   }
+  .flap-tile.flap-sm { width: 1.75rem; height: 1.75rem; filter: drop-shadow(0 0 3px rgba(186, 230, 253, 0.4)); }
   .flap-card {
     position: absolute;
     left: 50%;
@@ -173,6 +174,12 @@
   }
   @media (min-width: 640px) {
     .flap-digit { font-size: 2rem; }
+  }
+  .flap-sm .flap-digit { font-size: 0.78rem; }
+  .flap-sm .flap-card { border-radius: 0.2rem; }
+  @media (min-width: 1024px) {
+    .flap-tile.flap-sm { width: 2.1rem; height: 2.1rem; }
+    .flap-sm .flap-digit { font-size: 0.95rem; }
   }
   .flap-top .flap-digit { top: 0; }
   .flap-bottom .flap-digit { top: -100%; }

@@ -29,7 +29,7 @@ const FlakeShape = () => (
 );
 
 /** One split-flap digit. When the value changes the upper flap falls over and the new lower half unfolds. */
-const Flap = ({ value }: { value: string }) => {
+const Flap = ({ value, small }: { value: string; small?: boolean }) => {
   const prev = useRef(value);
   const [flip, setFlip] = useState<{ from: string; to: string; key: number } | null>(null);
 
@@ -49,7 +49,7 @@ const Flap = ({ value }: { value: string }) => {
   );
 
   return (
-    <span className="flap-tile">
+    <span className={small ? "flap-tile flap-sm" : "flap-tile"}>
       <span className="text-sky-100/90"><FlakeShape /></span>
       <span className="flap-card">
         {half(value, "top")}
@@ -66,27 +66,56 @@ const Flap = ({ value }: { value: string }) => {
   );
 };
 
-const Group = ({ n, label, width = 2 }: { n: number; label: string; width?: number }) => (
-  <div className="flex flex-col items-center gap-2">
-    <div className="flex gap-0.5 sm:gap-1.5">
-      {String(n).padStart(width, "0").split("").map((c, i) => (
-        <Flap key={i} value={c} />
+const Group = ({ n, label, small }: { n: number; label: string; small?: boolean }) => (
+  <div className={small ? "flex flex-col items-center gap-0.5" : "flex flex-col items-center gap-2"}>
+    <div className={small ? "flex gap-px" : "flex gap-0.5 sm:gap-1.5"}>
+      {String(n).padStart(2, "0").split("").map((c, i) => (
+        <Flap key={i} value={c} small={small} />
       ))}
     </div>
-    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-sky-100/80 sm:text-xs">{label}</span>
+    <span
+      className={
+        small
+          ? "text-[8px] font-bold uppercase leading-none tracking-[0.15em] text-sky-100/75"
+          : "text-[10px] font-bold uppercase tracking-[0.2em] text-sky-100/80 sm:text-xs"
+      }
+    >
+      {label}
+    </span>
   </div>
 );
 
-const Countdown = () => {
-  const { t } = useLanguage();
+const useNow = () => {
   const [now, setNow] = useState(() => Date.now());
-
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+  return now;
+};
 
-  const left = TARGET - now;
+/** Compact countdown for the site header (owner's word 10.12: top of the page, centred, left of the language switch). */
+export const HeaderCountdown = ({ className = "" }: { className?: string }) => {
+  const { t } = useLanguage();
+  const left = TARGET - useNow();
+  if (left <= 0) return <p className={`font-festive text-lg text-gold ${className}`}>{t.merryChristmas}</p>;
+  const p = parts(left);
+  return (
+    <div className={`items-center gap-2 ${className}`} role="timer" aria-live="off" aria-label={t.countdownTitle} title={t.countdownTitle}>
+      <span className="hidden font-festive text-base leading-tight text-gold xl:block">{t.countdownTitle}</span>
+      <div className="flex items-start gap-1.5">
+        <Group n={p.d} label={t.cdDays} small />
+        <Group n={p.h} label={t.cdHours} small />
+        <Group n={p.m} label={t.cdMinutes} small />
+        <Group n={p.s} label={t.cdSeconds} small />
+      </div>
+    </div>
+  );
+};
+
+const Countdown = () => {
+  const { t } = useLanguage();
+  const left = TARGET - useNow();
   const p = parts(left);
 
   return (
