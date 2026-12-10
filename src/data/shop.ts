@@ -20,6 +20,9 @@ export const ADMIN_API = `${N8N}/alessandro-admin`;
 /** Order endpoint (n8n). It recomputes the total server-side and returns the Revolut payment link. */
 export const ORDER_API = `${N8N}/alessandro-shop-order`;
 
+/** Ideas and wishes from the form at the bottom of the page, e-mailed to the owner (n8n). */
+export const FEEDBACK_API = `${N8N}/alessandro-feedback`;
+
 export const EU_COUNTRIES = [
   "Austria", "Belgium", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France",
   "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta",

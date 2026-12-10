@@ -101,8 +101,99 @@
     to { transform: translate3d(var(--drift, 20px), 110vh, 0); }
   }
 
+
+  /* Envelope border of the idea letter. */
+  .airmail {
+    background: repeating-linear-gradient(135deg, hsl(var(--holly)) 0 16px, #fffaf0 16px 26px, hsl(var(--pine)) 26px 42px, #fffaf0 42px 52px);
+  }
+  .letter-lines {
+    background-image: repeating-linear-gradient(transparent 0 31px, rgba(179, 32, 42, 0.12) 31px 32px);
+    background-attachment: local;
+  }
+  /* Christmas countdown: split-flap digits on snowflake tiles. */
+  .countdown {
+    background: radial-gradient(ellipse at top, #1d3d6b 0%, #0d1f3c 55%, #081426 100%);
+  }
+  .countdown-flakes {
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.13' stroke-width='2' stroke-linecap='round'%3E%3Cg transform='translate(30 30)'%3E%3Cpath d='M0-16V16M-14-8L14 8M-14 8L14-8M0-10l-4-4M0-10l4-4M0 10l-4 4M0 10l4 4'/%3E%3C/g%3E%3Cg transform='translate(90 85) scale(.6)'%3E%3Cpath d='M0-16V16M-14-8L14 8M-14 8L14-8M0-10l-4-4M0-10l4-4M0 10l-4 4M0 10l4 4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    background-size: 120px 120px;
+    animation: flakes-drift 40s linear infinite;
+  }
+  @keyframes flakes-drift {
+    from { background-position: 0 0; }
+    to { background-position: 120px 480px; }
+  }
+  .flap-tile {
+    position: relative;
+    display: inline-block;
+    width: 2.6rem;
+    height: 2.6rem;
+    filter: drop-shadow(0 0 6px rgba(186, 230, 253, 0.45));
+  }
+  @media (min-width: 640px) {
+    .flap-tile { width: 4.25rem; height: 4.25rem; }
+  }
+  .flap-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 58%;
+    height: 64%;
+    transform: translate(-50%, -50%);
+    perspective: 300px;
+    border-radius: 0.35rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  }
+  .flap-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    overflow: hidden;
+    background: linear-gradient(#1f2937, #111827);
+    backface-visibility: hidden;
+  }
+  .flap-top { top: 0; border-radius: 0.35rem 0.35rem 0 0; transform-origin: bottom; }
+  .flap-bottom { bottom: 0; border-radius: 0 0 0.35rem 0.35rem; transform-origin: top; background: linear-gradient(#0f172a, #111827); }
+  .flap-digit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 200%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Nunito", ui-monospace, monospace;
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 640px) {
+    .flap-digit { font-size: 2rem; }
+  }
+  .flap-top .flap-digit { top: 0; }
+  .flap-bottom .flap-digit { top: -100%; }
+  .flap-hinge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.7);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .flap-fall { z-index: 2; animation: flap-fall 0.3s ease-in forwards; }
+  .flap-rise { z-index: 2; transform: rotateX(90deg); animation: flap-rise 0.3s ease-out 0.3s forwards; }
+  @keyframes flap-fall { to { transform: rotateX(-90deg); } }
+  @keyframes flap-rise { to { transform: rotateX(0deg); } }
   @media (prefers-reduced-motion: reduce) {
     .lights { animation: none; }
     .snowflake { display: none; }
+    .countdown-flakes, .flap-fall, .flap-rise { animation: none; }
+    .flap-fall { display: none; }
+    .flap-rise { transform: none; }
   }
 }

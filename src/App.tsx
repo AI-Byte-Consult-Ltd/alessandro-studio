@@ -4,6 +4,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import Snow from "@/components/Snow";
+import Countdown from "@/components/Countdown";
+import IdeaForm from "@/components/IdeaForm";
 import Catalog from "@/components/shop/Catalog";
 import CartSheet from "@/components/shop/CartSheet";
 import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
@@ -84,6 +86,8 @@ const Shop = () => {
             </div>
           </section>
 
+          <Countdown />
+
           <div className="relative z-10 container mx-auto mt-8 max-w-3xl space-y-3 px-4 text-center">
             {loaded && !SHOP_OPEN && (
               <p className="rounded-2xl border-2 border-dashed border-holly/40 bg-card px-4 py-3 font-semibold text-holly">{t.openingSoon}</p>
@@ -98,6 +102,7 @@ const Shop = () => {
           </div>
 
           <Catalog />
+          <IdeaForm />
         </main>
         <Footer />
       </div>
