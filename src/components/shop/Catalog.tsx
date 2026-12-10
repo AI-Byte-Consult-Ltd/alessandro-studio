@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { CATEGORIES, canBuy, type Category, type Product } from "@/data/products";
 import { fmtEur } from "@/data/shop";
-import { fill } from "@/i18n";
-import StockOverlay from "./StockOverlay";
+import StockLine from "./StockLine";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
 import { useShop } from "@/contexts/ShopContext";
@@ -51,7 +50,6 @@ const Catalog = () => {
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
               <button onClick={() => setSelected(p)} className="relative aspect-[4/3] text-left" aria-label={p.title}>
                 <ProductArt product={p} />
-                <StockOverlay product={p} />
                 {p.images.length > 1 && (
                   <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">
                     1/{p.images.length}
@@ -64,10 +62,7 @@ const Catalog = () => {
                   {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
                 </button>
                 <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{p.description || t.kindText[p.kind]}</p>
-                {p.stock === "available" && p.stockQty !== null && (
-                  <p className="text-xs font-bold text-pine sm:text-sm">{fill(t.availableN, { n: p.stockQty })}</p>
-                )}
-                {p.stock === "in_stock" && <p className="text-xs font-bold text-pine sm:text-sm">{t.inStock}</p>}
+                <StockLine product={p} />
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
                     {p.price === null ? t.priceSoon : fmtEur(p.price)}
