@@ -27,7 +27,7 @@ interface Saved {
 }
 
 const Checkout = ({ onDone }: { onDone: () => void }) => {
-  const { lines, subtotal, clear } = useCart();
+  const { lines, subtotal, gifts, clear } = useCart();
   const { lang, t } = useLanguage();
   const { shipping: SHIPPING } = useShop();
   const [f, setF] = useState({ name: "", email: "", phone: "", note: "", website: "" });
@@ -184,6 +184,9 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
 
       <div className="space-y-1.5 rounded-xl bg-muted/60 p-4 text-sm">
         <div className="flex justify-between"><span>{t.subtotal}</span><span>{fmtEur(subtotal)}</span></div>
+        {gifts > 0 && (
+          <div className="flex justify-between font-semibold text-holly"><span>🎁 {t.giftLine} × {gifts}</span><span>{t.giftFree}</span></div>
+        )}
         <div className="flex justify-between text-muted-foreground"><span>{t.shipping}</span><span>{fmtEur(shipping)}</span></div>
         <div className="flex justify-between border-t border-border pt-1.5 text-base font-bold"><span>{t.total}</span><span>{fmtEur(total)}</span></div>
       </div>

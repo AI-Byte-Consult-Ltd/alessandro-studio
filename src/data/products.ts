@@ -365,3 +365,11 @@ export const descFor = (raw: string | null | undefined, lang: string): string =>
   }
   return s;
 };
+
+/**
+ * Christmas promo (owner's word 10.12.2026): for every 3 pieces from the Christmas collection the buyer gets
+ * +1 mystery gift of our choice, free. The server ([76] «Check Stock») adds the same line to the order.
+ */
+export const PROMO_EVERY = 3;
+export const promoCount = (lines: { product: Product; qty: number }[]) =>
+  lines.filter((l) => l.product.category === "christmas").reduce((s, l) => s + l.qty, 0);
