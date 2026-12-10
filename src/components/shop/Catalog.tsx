@@ -10,38 +10,47 @@ import { useShop } from "@/contexts/ShopContext";
 import ProductArt from "./ProductArt";
 import ProductDialog from "./ProductDialog";
 
-const Catalog = () => {
-  const { lang, t } = useLanguage();
-  const { lines, add } = useCart();
-  const { products, open } = useShop();
-  const [cat, setCat] = useState<Category | "all">("christmas");
-  const [selected, setSelected] = useState<Product | null>(null);
+export type CatKey = Category | "all";
 
-  const shown = cat === "all" ? products : products.filter((p) => p.category === cat);
-  const inCart = new Set(lines.map((l) => l.product.id));
-
-  const tab = (key: Category | "all", label: string, n: number) => (
+/** Section buttons. Since 11.12 (owner's word) they sit in the hero, in place of the old CTA button and pills. */
+export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey) => void }) => {
+  const { t } = useLanguage();
+  const { products } = useShop();
+  const tab = (key: CatKey, label: string, n: number) => (
     <button
       key={key}
-      onClick={() => setCat(key)}
+      onClick={() => onPick(key)}
       className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold transition-colors ${
-        cat === key ? "border-holly bg-holly text-white" : "border-border bg-card hover:border-holly/50"
+        cat === key ? "border-holly bg-holly text-white" : "border-white/25 bg-white/10 text-white hover:border-gold/70"
       }`}
       aria-pressed={cat === key}
     >
       {label} <span className="opacity-60">{n}</span>
     </button>
   );
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {/* A section whose pieces are all hidden in the admin panel is not shown. */}
+      {CATEGORIES.filter((c) => products.some((p) => p.category === c)).map((c) =>
+        tab(c, t.categories[c], products.filter((p) => p.category === c).length),
+      )}
+      {tab("all", t.all, products.length)}
+    </div>
+  );
+};
+
+const Catalog = ({ cat }: { cat: CatKey }) => {
+  const { lang, t } = useLanguage();
+  const { lines, add } = useCart();
+  const { products, open } = useShop();
+  const [selected, setSelected] = useState<Product | null>(null);
+
+  const shown = cat === "all" ? products : products.filter((p) => p.category === cat);
+  const inCart = new Set(lines.map((l) => l.product.id));
 
   return (
-    <section id="stalls" className="relative z-10 container mx-auto px-4 pt-10">
-      <div className="mb-8 flex flex-wrap justify-center gap-2">
-        {/* A section whose pieces are all hidden in the admin panel is not shown. */}
-        {CATEGORIES.filter((c) => products.some((p) => p.category === c)).map((c) =>
-          tab(c, t.categories[c], products.filter((p) => p.category === c).length),
-        )}
-        {tab("all", t.all, products.length)}
-      </div>
+    <section id="stalls" className="relative z-10 container mx-auto scroll-mt-40 px-4 pt-8">
+      <h2 className="mb-6 text-center font-festive text-4xl text-holly">{cat === "all" ? t.all : t.categories[cat]}</h2>
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((p) => {

@@ -1,12 +1,12 @@
 import { HelmetProvider } from "react-helmet-async";
-import { Gift, Snowflake, Truck } from "lucide-react";
+import { useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import Snow from "@/components/Snow";
 import IdeaForm from "@/components/IdeaForm";
 import HeroFigures from "@/components/HeroFigures";
-import Catalog from "@/components/shop/Catalog";
+import Catalog, { CategoryTabs, type CatKey } from "@/components/shop/Catalog";
 import CartSheet from "@/components/shop/CartSheet";
 import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
 import { CartProvider } from "@/contexts/CartContext";
@@ -14,9 +14,8 @@ import { ShopProvider, useShop } from "@/contexts/ShopContext";
 import { fmtEur } from "@/data/shop";
 import { fill } from "@/i18n";
 
-const POINT_ICONS = [Gift, Snowflake, Truck];
-
 const Shop = () => {
+  const [cat, setCat] = useState<CatKey>("christmas");
   const { t } = useLanguage();
   const { shipping: SHIPPING, open: SHOP_OPEN, loaded, products } = useShop();
   const SITE = "https://alessandro-studio.eu";
@@ -75,19 +74,13 @@ const Shop = () => {
                 <p className="text-sm text-white/85 sm:text-base">{t.promoText}</p>
               </div>
               <p className="text-lg text-white/85">{t.heroText}</p>
-              <a href="#stalls" className="inline-block rounded-full bg-holly px-8 py-3 text-lg font-bold shadow-lg hover:brightness-110">
-                {t.heroCta}
-              </a>
-              <div className="flex flex-wrap justify-center gap-2 pt-2">
-                {t.points.map((p, i) => {
-                  const Icon = POINT_ICONS[i];
-                  return (
-                    <span key={p} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm">
-                      <Icon className="h-4 w-4 text-gold" /> {p}
-                    </span>
-                  );
-                })}
-              </div>
+              <CategoryTabs
+                cat={cat}
+                onPick={(c) => {
+                  setCat(c);
+                  document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
             </div>
           </section>
 
@@ -104,7 +97,7 @@ const Shop = () => {
             </p>
           </div>
 
-          <Catalog />
+          <Catalog cat={cat} />
           <IdeaForm />
         </main>
         <Footer />
