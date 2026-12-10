@@ -9,6 +9,8 @@ export interface CatalogOverride {
   price: number | string | null;
   hidden: boolean;
   images: string[];
+  stock_status?: string | null;
+  stock_qty?: number | null;
 }
 export interface CatalogResponse {
   products: Record<string, CatalogOverride>;
@@ -19,6 +21,16 @@ const num = (v: unknown): number | null => {
   if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+};
+
+const stockOf = (o: CatalogOverride): Pick<Product, "stock" | "stockQty"> => {
+  const s = o.stock_status;
+  if (s === "sold_out" || s === "coming_soon") return { stock: s, stockQty: null };
+  if (s === "available") {
+    const q = num(o.stock_qty);
+    return q !== null && q <= 0 ? { stock: "sold_out", stockQty: 0 } : { stock: "available", stockQty: q };
+  }
+  return { stock: "", stockQty: null };
 };
 
 /** Static product list with the owner's edits applied. Also used by the admin panel. */
@@ -33,6 +45,7 @@ export const mergeCatalog = (data: CatalogResponse | null): Product[] =>
       price: num(o.price),
       hidden: !!o.hidden,
       images: Array.isArray(o.images) && o.images.length ? o.images.map(imageUrl) : p.images,
+      ...stockOf(o),
     };
   });
 

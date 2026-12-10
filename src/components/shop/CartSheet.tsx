@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { fmtEur } from "@/data/shop";
+import { maxQty } from "@/data/products";
 import Checkout from "./Checkout";
 
 const CartSheet = () => {
@@ -39,7 +40,7 @@ const CartSheet = () => {
                           {qty === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
                         </button>
                         <span className="w-6 text-center tabular-nums">{qty}</span>
-                        <button className="rounded-full border p-1" onClick={() => setQty(product.id, qty + 1)} aria-label="+">
+                        <button className="rounded-full border p-1 disabled:opacity-30" disabled={qty >= maxQty(product, 20)} onClick={() => setQty(product.id, qty + 1)} aria-label="+">
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>

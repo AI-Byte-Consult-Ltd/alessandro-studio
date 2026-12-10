@@ -272,7 +272,16 @@ interface Raw {
   price: number | string | null;
   hidden: boolean;
   images: string[];
+  stock_status?: string | null;
+  stock_qty?: number | null;
 }
+
+const STOCK_LABEL: Record<string, string> = {
+  "": "Обычная продажа (без остатка)",
+  available: "В наличии: указать количество",
+  sold_out: "Sold Out (купить нельзя)",
+  coming_soon: "Coming Soon (цена видна, купить нельзя)",
+};
 
 const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () => void }) => {
   const initial = useMemo(
@@ -281,6 +290,8 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       description: raw?.description ?? "",
       price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
       hidden: !!raw?.hidden,
+      stock: ["sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
+      qty: raw?.stock_qty === null || raw?.stock_qty === undefined ? "" : String(raw.stock_qty),
     }),
     [raw, p.title],
   );
@@ -307,8 +318,20 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
   const save = () =>
     run(async () => {
       const price = f.price.trim().replace(",", ".");
-      await adminCall("save", { id: p.id, title: f.title, description: f.description, price, hidden: f.hidden });
-      setSaved(f);
+      let next = f;
+      const qty = Number(f.qty.trim());
+      if (f.stock === "available" && (f.qty.trim() === "" || !Number.isInteger(qty) || qty < 0 || qty > 9999)) {
+        throw new Error("Укажите количество в наличии: целое число от 0 до 9999");
+      }
+      // 0 pieces left = Sold Out, as on the site.
+      if (f.stock === "available" && qty === 0) next = { ...f, stock: "sold_out", qty: "0" };
+      if (f.stock !== "available" && next.stock !== "sold_out") next = { ...next, qty: "" };
+      await adminCall("save", {
+        id: p.id, title: f.title, description: f.description, price, hidden: f.hidden,
+        stock_status: f.stock, ...(f.stock === "available" ? { stock_qty: qty } : {}),
+      });
+      setF(next);
+      setSaved(next);
       setMsg("Сохранено ✓");
     });
 
@@ -395,6 +418,20 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
           Цена, €
           <input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" placeholder="нет цены" className={`${input} w-32`} />
         </label>
+        <label className="text-sm font-semibold">
+          Наличие
+          <select value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} className={`${input} w-auto`}>
+            {Object.entries(STOCK_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </select>
+        </label>
+        {f.stock === "available" && (
+          <label className="text-sm font-semibold">
+            Осталось, шт.
+            <input value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="например 5" className={`${input} w-28`} />
+          </label>
+        )}
         <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
           <input type="checkbox" checked={f.hidden} onChange={(e) => setF({ ...f, hidden: e.target.checked })} className="h-5 w-5" />
           Скрыть с сайта
@@ -415,7 +452,7 @@ const AdminApp = () => {
   const [loadErr, setLoadErr] = useState("");
   const [cat, setCat] = useState<Category | "all">("all");
   const [q, setQ] = useState("");
-  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden">("");
+  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden" | "sold_out" | "available" | "coming_soon">("");
 
   const onAuth = useCallback(() => {
     setToken("");
@@ -450,6 +487,7 @@ const AdminApp = () => {
     if (only === "noprice" && r?.price !== null && r?.price !== undefined) return false;
     if (only === "nophoto" && (r?.images?.length ?? 0) > 0) return false;
     if (only === "hidden" && !r?.hidden) return false;
+    if ((only === "sold_out" || only === "available" || only === "coming_soon") && r?.stock_status !== only) return false;
     if (!needle) return true;
     return [p.id, p.title, r?.title ?? "", p.name.ru, p.name.en, p.name.bg].some((s) => s.toLowerCase().includes(needle));
   });
@@ -500,6 +538,9 @@ const AdminApp = () => {
                 <option value="noprice">Без цены</option>
                 <option value="nophoto">Без фото</option>
                 <option value="hidden">Скрытые</option>
+                <option value="available">В наличии (с остатком)</option>
+                <option value="sold_out">Sold Out</option>
+                <option value="coming_soon">Coming Soon</option>
               </select>
             </div>
             <ul className="space-y-4">

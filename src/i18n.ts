@@ -24,6 +24,10 @@ const en = {
   } as Record<Category, string>,
   all: "Everything",
   priceSoon: "Price soon",
+  soldOut: "Sold Out",
+  stockComingSoon: "Coming Soon",
+  availableN: "Available: {n}",
+  stockError: "Some pieces in your basket have just sold out. Refresh the page and check the basket.",
   add: "Add to basket",
   added: "In the basket",
   kindText: {
@@ -96,6 +100,10 @@ const bg: Dict = {
   },
   all: "Всичко",
   priceSoon: "Цена скоро",
+  soldOut: "Sold Out",
+  stockComingSoon: "Coming Soon",
+  availableN: "Налични: {n}",
+  stockError: "Някои артикули в кошницата току-що се изчерпаха. Презаредете страницата и проверете кошницата.",
   add: "В кошницата",
   added: "В кошницата е",
   kindText: {
@@ -166,6 +174,10 @@ const ru: Dict = {
   },
   all: "Всё",
   priceSoon: "Цена скоро",
+  soldOut: "Sold Out",
+  stockComingSoon: "Coming Soon",
+  availableN: "В наличии: {n}",
+  stockError: "Часть товаров в корзине только что закончилась. Обновите страницу и проверьте корзину.",
   add: "В корзину",
   added: "В корзине",
   kindText: {

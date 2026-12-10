@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Product } from "@/data/products";
+import { canBuy, maxQty, type Product } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
 
 export interface CartLine {
@@ -47,22 +47,30 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const lines = useMemo(
     () =>
       Object.entries(items)
-        .map(([id, qty]) => ({ product: products.find((p) => p.id === id), qty }))
-        // Drop pieces that are gone or have no price (they cannot be ordered).
-        .filter((l): l is CartLine => !!l.product && l.product.price !== null && l.qty > 0),
+        .map(([id, qty]) => {
+          const product = products.find((p) => p.id === id);
+          return { product, qty: product ? Math.min(qty, maxQty(product, MAX_QTY)) : 0 };
+        })
+        // Drop pieces that are gone, have no price, are sold out or coming soon.
+        .filter((l): l is CartLine => !!l.product && canBuy(l.product) && l.qty > 0),
     [items, products],
   );
+
+  const cap = (id: string) => {
+    const p = products.find((x) => x.id === id);
+    return p ? maxQty(p, MAX_QTY) : MAX_QTY;
+  };
 
   const value: CartContextType = {
     lines,
     count: lines.reduce((s, l) => s + l.qty, 0),
     subtotal: lines.reduce((s, l) => s + l.qty * (l.product.price ?? 0), 0),
-    add: (id) => setItems((c) => ({ ...c, [id]: Math.min(MAX_QTY, (c[id] ?? 0) + 1) })),
+    add: (id) => setItems((c) => ({ ...c, [id]: Math.min(cap(id), (c[id] ?? 0) + 1) })),
     setQty: (id, qty) =>
       setItems((c) => {
         const next = { ...c };
         if (qty <= 0) delete next[id];
-        else next[id] = Math.min(MAX_QTY, qty);
+        else next[id] = Math.min(cap(id), qty);
         return next;
       }),
     clear: () => setItems({}),

@@ -31,7 +31,18 @@ export interface Product {
   images: string[];
   /** Hidden in the admin panel: not shown and cannot be ordered. */
   hidden: boolean;
+  /** Stock status from the admin panel: "" = normal sale without a count. */
+  stock: StockStatus;
+  /** Pieces left when stock is "available". */
+  stockQty: number | null;
 }
+
+export type StockStatus = "" | "sold_out" | "available" | "coming_soon";
+
+/** Sold out and coming soon are shown but cannot be bought. */
+export const canBuy = (p: Product) => p.price !== null && p.stock !== "sold_out" && p.stock !== "coming_soon";
+/** Most pieces one order may take (the counted stock, or the general cap). */
+export const maxQty = (p: Product, cap: number) => (p.stock === "available" && p.stockQty !== null ? Math.min(cap, p.stockQty) : cap);
 
 type Row = [id: string, mw: number, category: Category, en: string, bg: string, ru: string, kind?: Product["kind"]];
 
@@ -329,6 +340,8 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   description: "",
   images: [`/products/${id}.webp`],
   hidden: false,
+  stock: "",
+  stockQty: null,
 }));
 
 export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts", "easter"];
