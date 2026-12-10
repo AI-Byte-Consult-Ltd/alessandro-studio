@@ -277,7 +277,8 @@ interface Raw {
 }
 
 const STOCK_LABEL: Record<string, string> = {
-  "": "Обычная продажа (без остатка)",
+  "": "Обычная продажа (без надписи)",
+  in_stock: "В наличии (надпись, без количества)",
   available: "В наличии: указать количество",
   sold_out: "Sold Out (купить нельзя)",
   coming_soon: "Coming Soon (цена видна, купить нельзя)",
@@ -290,7 +291,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       description: raw?.description ?? "",
       price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
       hidden: !!raw?.hidden,
-      stock: ["sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
+      stock: ["in_stock", "sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
       qty: raw?.stock_qty === null || raw?.stock_qty === undefined ? "" : String(raw.stock_qty),
     }),
     [raw, p.title],
@@ -452,7 +453,7 @@ const AdminApp = () => {
   const [loadErr, setLoadErr] = useState("");
   const [cat, setCat] = useState<Category | "all">("all");
   const [q, setQ] = useState("");
-  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden" | "sold_out" | "available" | "coming_soon">("");
+  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden" | "in_stock" | "sold_out" | "available" | "coming_soon">("");
 
   const onAuth = useCallback(() => {
     setToken("");
@@ -487,7 +488,7 @@ const AdminApp = () => {
     if (only === "noprice" && r?.price !== null && r?.price !== undefined) return false;
     if (only === "nophoto" && (r?.images?.length ?? 0) > 0) return false;
     if (only === "hidden" && !r?.hidden) return false;
-    if ((only === "sold_out" || only === "available" || only === "coming_soon") && r?.stock_status !== only) return false;
+    if ((only === "in_stock" || only === "sold_out" || only === "available" || only === "coming_soon") && r?.stock_status !== only) return false;
     if (!needle) return true;
     return [p.id, p.title, r?.title ?? "", p.name.ru, p.name.en, p.name.bg].some((s) => s.toLowerCase().includes(needle));
   });
@@ -538,6 +539,7 @@ const AdminApp = () => {
                 <option value="noprice">Без цены</option>
                 <option value="nophoto">Без фото</option>
                 <option value="hidden">Скрытые</option>
+                <option value="in_stock">В наличии (без количества)</option>
                 <option value="available">В наличии (с остатком)</option>
                 <option value="sold_out">Sold Out</option>
                 <option value="coming_soon">Coming Soon</option>

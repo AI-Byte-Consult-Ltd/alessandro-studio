@@ -64,6 +64,7 @@ const Catalog = () => {
                 {p.stock === "available" && p.stockQty !== null && (
                   <p className="text-xs font-bold text-pine sm:text-sm">{fill(t.availableN, { n: p.stockQty })}</p>
                 )}
+                {p.stock === "in_stock" && <p className="text-xs font-bold text-pine sm:text-sm">{t.inStock}</p>}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
                     {p.price === null ? t.priceSoon : fmtEur(p.price)}

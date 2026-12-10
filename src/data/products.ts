@@ -37,7 +37,7 @@ export interface Product {
   stockQty: number | null;
 }
 
-export type StockStatus = "" | "sold_out" | "available" | "coming_soon";
+export type StockStatus = "" | "in_stock" | "sold_out" | "available" | "coming_soon";
 
 /** Sold out and coming soon are shown but cannot be bought. */
 export const canBuy = (p: Product) => p.price !== null && p.stock !== "sold_out" && p.stock !== "coming_soon";
