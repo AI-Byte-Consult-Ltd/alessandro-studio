@@ -25,7 +25,7 @@ const num = (v: unknown): number | null => {
 
 const stockOf = (o: CatalogOverride): Pick<Product, "stock" | "stockQty"> => {
   const s = o.stock_status;
-  if (s === "sold_out" || s === "coming_soon") return { stock: s, stockQty: null };
+  if (s === "sold_out" || s === "coming_soon" || s === "in_stock") return { stock: s, stockQty: null };
   if (s === "available") {
     const q = num(o.stock_qty);
     return q !== null && q <= 0 ? { stock: "sold_out", stockQty: 0 } : { stock: "available", stockQty: q };

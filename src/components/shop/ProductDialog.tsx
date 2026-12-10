@@ -62,6 +62,7 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
             {product.stock === "available" && product.stockQty !== null && (
               <span className="text-sm font-bold text-pine">{fill(t.availableN, { n: product.stockQty })}</span>
             )}
+            {product.stock === "in_stock" && <span className="text-sm font-bold text-pine">{t.inStock}</span>}
           </span>
           {orderable && (
             <button
