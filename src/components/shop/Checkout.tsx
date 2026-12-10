@@ -60,7 +60,7 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
     return () => window.removeEventListener("message", onMessage);
   }, [picking]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<false | "stock" | "other">(false);
   const [saved, setSaved] = useState<Saved | null>(null);
 
   const shipping = SHIPPING.bg ?? 0;
@@ -95,8 +95,9 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
       if (!res.ok || !data?.ok) throw new Error(data?.error || "server");
       setSaved({ ref: data.ref, total: data.total, payUrl: data.payUrl ?? null });
       clear();
-    } catch {
-      setError(true);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      setError(code === "stock" || code === "unavailable" ? "stock" : "other");
     } finally {
       setBusy(false);
     }
@@ -187,7 +188,7 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         <div className="flex justify-between border-t border-border pt-1.5 text-base font-bold"><span>{t.total}</span><span>{fmtEur(total)}</span></div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{t.orderError}</p>}
+      {error && <p className="text-sm text-destructive">{error === "stock" ? t.stockError : t.orderError}</p>}
 
       <Button type="submit" size="lg" disabled={busy} className="w-full rounded-full bg-holly text-white hover:bg-holly/90">
         {busy ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t.placing}</>) : t.placeOrder}

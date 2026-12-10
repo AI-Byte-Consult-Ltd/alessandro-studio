@@ -56,6 +56,7 @@ export async function preparePhoto(file: File): Promise<{ mime: string; data: st
 
 export const ERRORS: Record<string, string> = {
   password: "Неверный пароль.",
+  stock: "Неверное количество в наличии.",
   limited: "Слишком много попыток. Подождите 15 минут.",
   auth: "Сессия закончилась, войдите снова.",
   price: "Цена: число от 0 до 10000.",

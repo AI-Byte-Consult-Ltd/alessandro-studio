@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { Product } from "@/data/products";
+import { canBuy, type Product } from "@/data/products";
 import { fmtEur } from "@/data/shop";
+import { fill } from "@/i18n";
+import StockOverlay from "./StockOverlay";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
 import { useShop } from "@/contexts/ShopContext";
@@ -20,7 +22,7 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
   if (!product) return null;
   const photos = product.images;
   const added = lines.some((l) => l.product.id === product.id);
-  const orderable = open && product.price !== null;
+  const orderable = open && canBuy(product);
 
   return (
     <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
@@ -30,8 +32,9 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
           <DialogTitle className="pr-6 text-lg leading-tight text-holly sm:text-xl">{product.title}</DialogTitle>
           <DialogDescription className="sr-only">{product.name[lang]}</DialogDescription>
         </DialogHeader>
-        <div className="aspect-[4/3] min-h-0 w-full shrink overflow-hidden rounded-2xl border-2 border-border">
+        <div className="relative aspect-[4/3] min-h-0 w-full shrink overflow-hidden rounded-2xl border-2 border-border">
           <ProductArt product={product} src={photos[i]} />
+          <StockOverlay product={product} big />
         </div>
         {photos.length > 1 && (
           <div className="flex shrink-0 gap-2 overflow-x-auto">
@@ -52,8 +55,13 @@ const ProductDialog = ({ product, onClose }: { product: Product | null; onClose:
           <p className="line-clamp-3 whitespace-pre-line text-sm sm:line-clamp-none">{product.description || t.kindText[product.kind]}</p>
         </div>
         <div className="flex shrink-0 items-center justify-between gap-3 border-t pt-3">
-          <span className={`font-extrabold ${product.price === null ? "text-muted-foreground" : "text-2xl"}`}>
-            {product.price === null ? t.priceSoon : fmtEur(product.price)}
+          <span className="flex flex-col">
+            <span className={`font-extrabold ${product.price === null ? "text-muted-foreground" : "text-2xl"}`}>
+              {product.price === null ? t.priceSoon : fmtEur(product.price)}
+            </span>
+            {product.stock === "available" && product.stockQty !== null && (
+              <span className="text-sm font-bold text-pine">{fill(t.availableN, { n: product.stockQty })}</span>
+            )}
           </span>
           {orderable && (
             <button
