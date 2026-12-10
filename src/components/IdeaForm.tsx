@@ -12,9 +12,13 @@ const IdeaForm = () => {
   const [f, setF] = useState({ name: "", email: "", message: "", website: "" });
   const [state, setState] = useState<"idle" | "busy" | "sent" | "error">("idle");
 
+  // E-mail is required (owner's word 10.12): without it we cannot answer.
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim());
+  const ready = f.message.trim().length >= 3 && emailOk;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (state === "busy" || f.message.trim().length < 3) return;
+    if (state === "busy" || !ready) return;
     setState("busy");
     try {
       const res = await fetch(FEEDBACK_API, {
@@ -100,7 +104,7 @@ const IdeaForm = () => {
                 </label>
                 <label className="block text-sm font-semibold">
                   {t.ideaEmail}
-                  <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={120} autoComplete="email" className={field} />
+                  <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={120} autoComplete="email" required className={field} />
                 </label>
               </div>
               {/* Honeypot for bots: hidden from people. */}
@@ -110,7 +114,7 @@ const IdeaForm = () => {
 
               <button
                 type="submit"
-                disabled={state === "busy" || f.message.trim().length < 3}
+                disabled={state === "busy" || !ready}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-holly px-6 py-3 text-lg font-bold text-white shadow-lg hover:brightness-110 disabled:opacity-60 sm:w-auto"
               >
                 {state === "busy" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />} {t.ideaSend}
