@@ -4,6 +4,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useCart } from "@/contexts/CartContext";
 import { LANGS, LANG_LABEL } from "@/i18n";
 import { useShop } from "@/contexts/ShopContext";
+import { HeaderCountdown } from "@/components/Countdown";
 
 const Header = () => {
   const { lang, setLang, t } = useLanguage();
@@ -21,6 +22,7 @@ const Header = () => {
               <span className="block truncate text-[10px] uppercase tracking-[0.15em] text-gold sm:text-[11px] sm:tracking-[0.2em]">{t.tagline}</span>
             </span>
           </a>
+          <HeaderCountdown className="hidden flex-1 justify-center md:flex" />
           <div className="flex shrink-0 items-center gap-2">
             <div className="flex rounded-full bg-white/10 p-0.5 text-xs font-bold">
               {LANGS.map((l) => (
@@ -50,6 +52,7 @@ const Header = () => {
             )}
           </div>
         </div>
+        <HeaderCountdown className="flex justify-center pb-1.5 md:hidden" />
       </div>
       <Awning />
     </header>

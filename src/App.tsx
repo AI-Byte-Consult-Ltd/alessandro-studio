@@ -4,7 +4,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import Snow from "@/components/Snow";
-import Countdown from "@/components/Countdown";
 import IdeaForm from "@/components/IdeaForm";
 import Catalog from "@/components/shop/Catalog";
 import CartSheet from "@/components/shop/CartSheet";
@@ -85,8 +84,6 @@ const Shop = () => {
               </div>
             </div>
           </section>
-
-          <Countdown />
 
           <div className="relative z-10 container mx-auto mt-8 max-w-3xl space-y-3 px-4 text-center">
             {loaded && !SHOP_OPEN && (
