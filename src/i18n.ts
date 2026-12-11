@@ -8,9 +8,9 @@ export const LANG_LABEL: Record<Lang, string> = { en: "EN", bg: "БГ", ru: "Р�
 
 const en = {
   tagline: "Christmas Market",
-  heroTitle: "A little workshop of cheerful things",
+  heroTitle: "A 3D workshop of cheerful things",
   heroText:
-    "Small figures with eyes that really move, Christmas ornaments and forest friends. Printed and finished by hand in Bulgaria, sent to a BOX NOW locker near you in Bulgaria.",
+    "3D figures with eyes that really move, Christmas ornaments and forest friends. Printed and finished by hand in Bulgaria, sent to a BOX NOW locker near you in Bulgaria.",
   heroCta: "Visit the stalls",
   openingSoon: "The market opens very soon: we are setting the last prices. You can already look around.",
   points: ["Printed by hand in Bulgaria", "Eyes that really move", "BOX NOW lockers across Bulgaria"],
@@ -117,9 +117,9 @@ export type Dict = typeof en;
 
 const bg: Dict = {
   tagline: "Коледен базар",
-  heroTitle: "Малка работилница за весели неща",
+  heroTitle: "3D работилница за весели неща",
   heroText:
-    "Малки фигурки с очи, които наистина се движат, коледни играчки и горски приятели. Отпечатани и довършени на ръка в България, изпращаме до автомат BOX NOW близо до вас.",
+    "3D фигурки с очи, които наистина се движат, коледни играчки и горски приятели. Отпечатани и довършени на ръка в България, изпращаме до автомат BOX NOW близо до вас.",
   heroCta: "Към сергиите",
   openingSoon: "Базарът отваря съвсем скоро: слагаме последните цени. Вече може да разгледате.",
   points: ["Отпечатано на ръка в България", "Очите наистина се движат", "Автомати BOX NOW в цяла България"],
@@ -224,9 +224,9 @@ const bg: Dict = {
 
 const ru: Dict = {
   tagline: "Рождественская ярмарка",
-  heroTitle: "Маленькая мастерская весёлых вещиц",
+  heroTitle: "3D-мастерская весёлых вещиц",
   heroText:
-    "Фигурки с глазками, которые правда двигаются, ёлочные игрушки и лесные друзья. Печатаем и доводим вручную в Болгарии, отправляем в автомат BOX NOW рядом с вами в Болгарии.",
+    "3D-фигурки с глазками, которые правда двигаются, ёлочные игрушки и лесные друзья. Печатаем и доводим вручную в Болгарии, отправляем в автомат BOX NOW рядом с вами в Болгарии.",
   heroCta: "К прилавкам",
   openingSoon: "Ярмарка вот-вот откроется: ставим последние цены. Посмотреть можно уже сейчас.",
   points: ["Печатаем вручную в Болгарии", "Глазки правда двигаются", "Автоматы BOX NOW по всей Болгарии"],
