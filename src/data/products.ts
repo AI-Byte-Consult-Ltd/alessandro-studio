@@ -373,3 +373,10 @@ export const descFor = (raw: string | null | undefined, lang: string): string =>
 export const PROMO_EVERY = 3;
 export const promoCount = (lines: { product: Product; qty: number }[]) =>
   lines.filter((l) => l.product.category === "christmas").reduce((s, l) => s + l.qty, 0);
+
+/** Sizes (owner's choice 11.12.2026): every figure in 5 / 10 / 15 cm at 5 / 10 / 15 EUR. Same table in [76] «Validate Order». */
+export const SIZES = [5, 10, 15] as const;
+export type Size = (typeof SIZES)[number];
+export const SIZE_PRICE: Record<Size, number> = { 5: 5, 10: 10, 15: 15 };
+export const DEFAULT_SIZE: Size = 10;
+export const isSize = (v: unknown): v is Size => SIZES.includes(Number(v) as Size);

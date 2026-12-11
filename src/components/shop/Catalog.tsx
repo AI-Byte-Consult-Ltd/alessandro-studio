@@ -1,7 +1,9 @@
 import { descFor } from "@/data/products";
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { CATEGORIES, canBuy, type Category, type Product } from "@/data/products";
+import { CATEGORIES, DEFAULT_SIZE, SIZE_PRICE, canBuy, type Category, type Product, type Size } from "@/data/products";
+import { lineKey } from "@/contexts/CartContext";
+import SizePicker from "./SizePicker";
 import { fmtEur } from "@/data/shop";
 import StockLine from "./StockLine";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -44,9 +46,10 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
   const { lines, add } = useCart();
   const { products, open } = useShop();
   const [selected, setSelected] = useState<Product | null>(null);
+  const [sizes, setSizes] = useState<Record<string, Size>>({});
 
   const shown = cat === "all" ? products : products.filter((p) => p.category === cat);
-  const inCart = new Set(lines.map((l) => l.product.id));
+  const inCart = new Set(lines.map((l) => l.key));
 
   return (
     <section id="stalls" className="relative z-10 container mx-auto scroll-mt-40 px-4 pt-8">
@@ -55,7 +58,8 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((p) => {
           const orderable = open && canBuy(p);
-          const added = inCart.has(p.id);
+          const size = sizes[p.id] ?? DEFAULT_SIZE;
+          const added = inCart.has(lineKey(p.id, size));
           return (
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
               <button onClick={() => setSelected(p)} className="relative aspect-[4/3] text-left" aria-label={p.title}>
@@ -73,13 +77,14 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
                 </button>
                 <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{descFor(p.description, lang) || t.kindText[p.kind]}</p>
                 <StockLine product={p} />
+                {p.price !== null && <SizePicker value={size} onChange={(s) => setSizes((x) => ({ ...x, [p.id]: s }))} />}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
-                    {p.price === null ? t.priceSoon : fmtEur(p.price)}
+                    {p.price === null ? t.priceSoon : fmtEur(SIZE_PRICE[size])}
                   </span>
                   {orderable && (
                     <button
-                      onClick={() => add(p.id)}
+                      onClick={() => add(p.id, size)}
                       className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm font-bold text-white ${added ? "bg-pine" : "bg-holly hover:brightness-110"}`}
                       aria-label={added ? t.added : t.add}
                       title={added ? t.added : t.add}
@@ -94,7 +99,12 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
         })}
       </ul>
 
-      <ProductDialog product={selected} onClose={() => setSelected(null)} />
+      <ProductDialog
+        product={selected}
+        size={selected ? (sizes[selected.id] ?? DEFAULT_SIZE) : DEFAULT_SIZE}
+        onSize={(s) => selected && setSizes((x) => ({ ...x, [selected.id]: s }))}
+        onClose={() => setSelected(null)}
+      />
     </section>
   );
 };

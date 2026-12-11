@@ -33,19 +33,24 @@ const CartSheet = () => {
             ) : (
               <>
                 <ul className="divide-y divide-border">
-                  {lines.map(({ product, qty }) => (
-                    <li key={product.id} className="flex items-center gap-3 py-3">
-                      <span className="flex-1 font-semibold">{product.name[lang]}</span>
+                  {lines.map(({ key, product, size, qty, price }) => (
+                    <li key={key} className="flex items-center gap-3 py-3">
+                      <span className="flex-1 font-semibold">
+                        {product.name[lang]}
+                        <span className="ml-1 text-sm font-normal text-muted-foreground">
+                          · {size} {t.cm}
+                        </span>
+                      </span>
                       <div className="flex items-center gap-1">
-                        <button className="rounded-full border p-1" onClick={() => setQty(product.id, qty - 1)} aria-label="−">
+                        <button className="rounded-full border p-1" onClick={() => setQty(key, qty - 1)} aria-label="−">
                           {qty === 1 ? <Trash2 className="h-3.5 w-3.5" /> : <Minus className="h-3.5 w-3.5" />}
                         </button>
                         <span className="w-6 text-center tabular-nums">{qty}</span>
-                        <button className="rounded-full border p-1 disabled:opacity-30" disabled={qty >= maxQty(product, 20)} onClick={() => setQty(product.id, qty + 1)} aria-label="+">
+                        <button className="rounded-full border p-1 disabled:opacity-30" disabled={qty >= maxQty(product, 20)} onClick={() => setQty(key, qty + 1)} aria-label="+">
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <span className="w-16 text-right tabular-nums">{fmtEur((product.price ?? 0) * qty)}</span>
+                      <span className="w-16 text-right tabular-nums">{fmtEur(price * qty)}</span>
                     </li>
                   ))}
                   {gifts > 0 && (
