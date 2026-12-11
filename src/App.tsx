@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
 import Snow from "@/components/Snow";
 import IdeaForm from "@/components/IdeaForm";
-import HeroFigures from "@/components/HeroFigures";
+import HeroSlider from "@/components/HeroSlider";
 import Catalog, { CategoryTabs, type CatKey } from "@/components/shop/Catalog";
 import CartSheet from "@/components/shop/CartSheet";
 import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
@@ -68,11 +68,7 @@ const Shop = () => {
             <div className="container mx-auto max-w-3xl space-y-6 px-4 pt-8">
               <p className="text-sm font-bold uppercase tracking-[0.3em] text-gold">★ {t.tagline} ★</p>
               <h1 className="text-5xl leading-tight sm:text-6xl">{t.heroTitle}</h1>
-              <HeroFigures />
-              <div className="space-y-1">
-                <p className="font-festive text-3xl text-gold sm:text-4xl">{t.promoTitle}</p>
-                <p className="text-sm text-white/85 sm:text-base">{t.promoText}</p>
-              </div>
+              <HeroSlider />
               <p className="text-lg text-white/85">{t.heroText}</p>
               <CategoryTabs
                 cat={cat}
