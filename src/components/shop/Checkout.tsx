@@ -82,7 +82,7 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
+          items: lines.map((l) => ({ id: l.product.id, size: l.size, qty: l.qty })),
           zone: "bg",
           ...f,
           lockerId: locker.id,

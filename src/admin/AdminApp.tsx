@@ -439,10 +439,8 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       </label>
       {dirty && <p className="text-xs font-semibold text-amber-700">Есть несохранённые изменения (выделены жёлтым). Нажмите «Сохранить».</p>}
       <div className="flex flex-wrap items-end gap-4">
-        <label className="text-sm font-semibold">
-          Цена, €
-          <input value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" placeholder="нет цены" className={`${input} w-32${ed("price")}`} />
-        </label>
+        {/* Since 11.12 the buyer pays by size (5/10/15 cm = 5/10/15 €, his choice); the stored product price only marks it for sale. */}
+        <p className="w-full text-xs text-muted-foreground">Цена по размеру, для всех фигурок одинаковая: 5 см — 5 €, 10 см — 10 €, 15 см — 15 €.</p>
         <label className="text-sm font-semibold">
           Наличие
           <select value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} className={`${input} w-auto`}>

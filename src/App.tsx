@@ -35,9 +35,12 @@ const Shop = () => {
           description: t.kindText[p.kind],
           image: p.images.map(abs),
           brand: { "@type": "Brand", name: "Alessandro Studio" },
+          // Sizes 5 / 10 / 15 cm at 5 / 10 / 15 EUR (11.12.2026).
           offers: {
-            "@type": "Offer",
-            price: (p.price as number).toFixed(2),
+            "@type": "AggregateOffer",
+            lowPrice: "5.00",
+            highPrice: "15.00",
+            offerCount: 3,
             priceCurrency: "EUR",
             availability: SHOP_OPEN ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
             url: SITE + "/",

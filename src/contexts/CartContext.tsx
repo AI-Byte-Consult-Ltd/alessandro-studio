@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { PROMO_EVERY, canBuy, maxQty, promoCount, type Product } from "@/data/products";
+import { DEFAULT_SIZE, PROMO_EVERY, SIZE_PRICE, canBuy, isSize, maxQty, promoCount, type Product, type Size } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
 
 export interface CartLine {
+  /** "<product id>|<size>" */
+  key: string;
   product: Product;
+  size: Size;
   qty: number;
+  price: number;
 }
 
 interface CartContextType {
@@ -15,16 +19,19 @@ interface CartContextType {
   gifts: number;
   /** Christmas pieces still missing for the next gift (0 when none are in the basket). */
   toNextGift: number;
-  add: (id: string) => void;
-  setQty: (id: string, qty: number) => void;
+  add: (id: string, size: Size) => void;
+  setQty: (key: string, qty: number) => void;
   clear: () => void;
   open: boolean;
   setOpen: (o: boolean) => void;
 }
 
-const STORAGE_KEY = "alessandro-studio-cart";
+// v2 (11.12.2026): items are kept per size. The old basket (one price per figure) is not carried over.
+const STORAGE_KEY = "alessandro-studio-cart-v2";
 const MAX_QTY = 20;
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+export const lineKey = (id: string, size: Size) => `${id}|${size}`;
 
 const load = (): Record<string, number> => {
   try {
@@ -51,17 +58,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const lines = useMemo(
     () =>
       Object.entries(items)
-        .map(([id, qty]) => {
+        .map(([key, qty]) => {
+          const [id, s] = key.split("|");
+          const size = isSize(s) ? (Number(s) as Size) : DEFAULT_SIZE;
           const product = products.find((p) => p.id === id);
-          return { product, qty: product ? Math.min(qty, maxQty(product, MAX_QTY)) : 0 };
+          return { key, product, size, price: SIZE_PRICE[size], qty: product ? Math.min(qty, maxQty(product, MAX_QTY)) : 0 };
         })
-        // Drop pieces that are gone, have no price, are sold out or coming soon.
+        // Drop pieces that are gone, are not for sale, are sold out or coming soon.
         .filter((l): l is CartLine => !!l.product && canBuy(l.product) && l.qty > 0),
     [items, products],
   );
 
-  const cap = (id: string) => {
-    const p = products.find((x) => x.id === id);
+  const cap = (key: string) => {
+    const p = products.find((x) => x.id === key.split("|")[0]);
     return p ? maxQty(p, MAX_QTY) : MAX_QTY;
   };
 
@@ -71,13 +80,16 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     gifts: Math.floor(xmas / PROMO_EVERY),
     toNextGift: xmas % PROMO_EVERY === 0 ? 0 : PROMO_EVERY - (xmas % PROMO_EVERY),
     count: lines.reduce((s, l) => s + l.qty, 0),
-    subtotal: lines.reduce((s, l) => s + l.qty * (l.product.price ?? 0), 0),
-    add: (id) => setItems((c) => ({ ...c, [id]: Math.min(cap(id), (c[id] ?? 0) + 1) })),
-    setQty: (id, qty) =>
+    subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
+    add: (id, size) => {
+      const key = lineKey(id, size);
+      setItems((c) => ({ ...c, [key]: Math.min(cap(key), (c[key] ?? 0) + 1) }));
+    },
+    setQty: (key, qty) =>
       setItems((c) => {
         const next = { ...c };
-        if (qty <= 0) delete next[id];
-        else next[id] = Math.min(cap(id), qty);
+        if (qty <= 0) delete next[key];
+        else next[key] = Math.min(cap(key), qty);
         return next;
       }),
     clear: () => setItems({}),
