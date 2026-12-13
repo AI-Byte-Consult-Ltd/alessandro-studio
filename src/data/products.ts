@@ -12,7 +12,7 @@
 // https://alessandro-studio.eu/admin/ and served by the shop API (see src/data/shop.ts);
 // the site merges them over this list at load time.
 
-export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "gifts" | "easter";
+export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "gifts";
 
 export interface Product {
   id: string;
@@ -176,15 +176,8 @@ const ROWS: Row[] = [
   ["heartbeat-keychain", 2312055, "gifts", "Heartbeat Keychain", "Ключодържател «Сърдечен ритъм»", "Брелок «Сердцебиение»", "gift"],
   ["ghosts-in-love", 2269628, "gifts", "Ghosts in Love", "Влюбени призраци", "Влюблённые привидения", "decor"],
   ["double-bowl", 2333542, "gifts", "Double Bowl", "Двойна купичка", "Двойная пиала", "gift"],
-  // Easter
-  ["easter-bunny", 2557520, "easter", "Easter Bunny", "Великденско зайче", "Пасхальный зайчик"],
-  ["sleeping-bunny-egg", 2611945, "easter", "Sleeping Bunny with Egg", "Спящо зайче с яйце", "Спящий зайчик с яйцом", "decor"],
-  ["sleeping-bunny", 2568795, "easter", "Sleeping Bunny", "Спящо зайче", "Спящий зайчик", "decor"],
-  ["spiral-egg", 2611849, "easter", "Spiral Easter Egg", "Спирално великденско яйце", "Спиральное пасхальное яйцо", "decor"],
-  ["cute-bunny", 2537236, "easter", "Cute Bunny", "Сладко зайче", "Милый зайчик", "decor"],
-  ["crystal-bunny", 2490176, "easter", "Crystal Bunny", "Кристално зайче", "Кристальный зайчик", "decor"],
-  ["bunny-egg-silhouette", 2453317, "easter", "Bunny Egg Silhouette", "Яйце със силует на заек", "Яйцо с силуэтом зайца", "decor"],
-  ["bunny-egg-silhouette-classic", 2451531, "easter", "Bunny Egg Silhouette Classic", "Яйце със силует на заек (класика)", "Яйцо с силуэтом зайца (классика)", "decor"],
+  // Kept only in admin (hidden on the site, his word 13.12): no Easter section any more.
+  ["easter-bunny", 2557520, "animals", "Easter Bunny", "Великденско зайче", "Пасхальный зайчик"],
 ];
 
 // Exact model titles as the designer publishes them on MakerWorld (shown on the cards).
@@ -313,13 +306,6 @@ const MW_TITLES: Record<number, string> = {
   2269628: "Ghosts in love (Valentine's Day)",
   2333542: "Double bowl",
   2557520: "Goofy Easter Bunny with Movable Eyes",
-  2611945: "Sleeping Bunny and egg - easter - easy print",
-  2568795: "Sleeping Bunny Easter – Cute Decorative",
-  2611849: "SPIRAL EASTER EGG",
-  2537236: "Bunny Cute Easy Print Decoration (No Supports)",
-  2490176: "Crystal Easter Bunny Decorative 3D Print",
-  2453317: "Easter Bunny – Decorative Egg Silhouette v2",
-  2451531: "Easter Bunny – Decorative Egg Silhouette",
 };
 
 // Printing notes in the designer's titles (AMS, supports, glue, "easy print") mean nothing to a buyer.
@@ -357,7 +343,7 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   stockQty: null,
 }));
 
-export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts", "easter"];
+export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
 
