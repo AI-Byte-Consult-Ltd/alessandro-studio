@@ -6,7 +6,7 @@
 // the original model photos in the shop and promo material; their description texts are not used.
 //
 // Designs built on someone else's characters (films, games, cartoons, sports
-// trademarks) are NOT in this list on purpose: no licence lets us sell them.
+// trademarks) were left out on purpose. Exception by the owner's word (13.12.2026): Dr. Doom.
 //
 // These are the defaults. Title, description, price, photos and "hidden" are edited live in
 // https://alessandro-studio.eu/admin/ and served by the shop API (see src/data/shop.ts);
@@ -88,6 +88,7 @@ const ROWS: Row[] = [
   ["candle", 3360391, "halloween", "Candle", "Свещ", "Свеча"],
   ["scarecrow", 3440103, "halloween", "Scarecrow", "Плашило", "Пугало"],
   ["gravestones", 3451610, "halloween", "Gravestones", "Надгробни камъни", "Надгробия"],
+  ["dr-doom", 3797213, "halloween", "Dr. Doom", "Доктор Дуум", "Доктор Дум"],
   ["grim-reaper-statue", 2209587, "halloween", "Grim Reaper Statue", "Статуетка Смърт с коса", "Статуэтка Жнеца", "decor"],
   // Animals
   ["cat", 2666727, "animals", "Cat", "Коте", "Котик"],
@@ -187,6 +188,7 @@ const ROWS: Row[] = [
 
 // Exact model titles as the designer publishes them on MakerWorld (shown on the cards).
 const MW_TITLES: Record<number, string> = {
+  3797213: "Goofy series DR. DOOM Movable Eyes",
   3768418: "Goofy series NUTCRACKER Movable Eyes NOAMS NOGLUE",
   3726417: "Goofy series – SANTA Movable Eyes NO AMS",
   3751390: "Goofy series – RUDOLPF reindeer Movable Eyes NOAMS",

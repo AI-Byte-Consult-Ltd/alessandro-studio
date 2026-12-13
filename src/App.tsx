@@ -71,7 +71,12 @@ const Shop = () => {
             <div className="container mx-auto max-w-3xl space-y-6 px-4 pt-8">
               <p className="text-sm font-bold uppercase tracking-[0.3em] text-gold">★ {t.tagline} ★</p>
               <h1 className="text-5xl leading-tight sm:text-6xl">{t.heroTitle}</h1>
-              <HeroSlider />
+              <HeroSlider
+                onNew={() => {
+                  setCat("halloween");
+                  document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
               <p className="text-lg text-white/85">{t.heroText}</p>
               <CategoryTabs
                 cat={cat}
