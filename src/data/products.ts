@@ -331,6 +331,9 @@ export const cleanTitle = (t: string) =>
     .replace(/\s+([,)])/g, "$1")
     .trim();
 
+// Extra default photos after the cover (owner's word 13.12.2026).
+const EXTRA_IMAGES: Record<string, string[]> = { "dr-doom": ["/products/dr-doom-2.webp"] };
+
 export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
   mw,
@@ -340,7 +343,7 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   kind: kind ?? "goofy",
   price: null,
   description: "",
-  images: [`/products/${id}.webp`],
+  images: [`/products/${id}.webp`, ...(EXTRA_IMAGES[id] ?? [])],
   hidden: false,
   stock: "",
   stockQty: null,
