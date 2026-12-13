@@ -19,8 +19,7 @@ const EMOJI: Record<string, string> = {
   "flexi-cat": "🐈", "flexi-snake": "🐍", "spiral-butterfly": "🦋", "spiral-wolf": "🐺", "spiral-phoenix": "🔥",
   "twisted-rose": "🌹", "twisted-lily": "🌸", "spiral-tulip": "🌷", "spiral-daisy": "🌼", "twisted-sunflower": "🌻",
   "calla-lily": "🤍", "spiral-rabbit": "🐇", "line-rabbit": "🐇", "minimal-rabbit": "🐇", "easter-bunny": "🐰",
-  "sleeping-bunny-egg": "🥚", "sleeping-bunny": "🐰", "spiral-egg": "🥚", "cute-bunny": "🐰", "crystal-bunny": "💎",
-  "bunny-egg-silhouette": "🥚", "bunny-egg-silhouette-classic": "🥚", "grim-reaper-statue": "💀",
+  "grim-reaper-statue": "💀",
   "flexi-brontosaurus": "🦕", "flexi-snake-long": "🐍", "cute-swan": "🦢", "box-butterfly": "🦋", "deer-decor": "🦌",
   "lowpoly-doberman": "🐕", "dino-cave": "🦖", "ice-cave": "🧊", "orange-cave": "🪨", "floating-heart-keychain": "💖",
   "heartbeat-keychain": "💓", "ghosts-in-love": "💕", "double-bowl": "🥣",
@@ -34,7 +33,6 @@ const BG: Record<Category, [string, string]> = {
   animals: ["#2f7d4f", "#174029"],
   decor: ["#9b7a3c", "#4d3a17"],
   gifts: ["#c0396b", "#6b1636"],
-  easter: ["#d98aa6", "#7f4a8c"],
 };
 
 const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
