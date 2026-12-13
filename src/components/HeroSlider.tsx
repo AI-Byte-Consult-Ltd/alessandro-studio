@@ -2,8 +2,31 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import HeroFigures from "@/components/HeroFigures";
 
-// Hero banners (owner's word 11.12.2026): the "3 + 1" promo, then a few seconds later "Choose your size", in a loop.
-const SLIDE_MS = 7000;
+// Hero banners: the new figure first for 3 s (owner's word 13.12.2026), then the "3 + 1" promo and
+// "Choose your size" (11.12.2026), 7 s each, in a loop.
+const SLIDE_MS = [3000, 7000, 7000];
+
+/** New figure: drops in, shakes its moving eyes, with a "New" badge. */
+const NewBanner = ({ onClick }: { onClick?: () => void }) => {
+  const { t } = useLanguage();
+  return (
+    <button type="button" onClick={onClick} className="block w-full cursor-pointer space-y-4">
+      <div className="hero-stage" aria-hidden="true">
+        <div className="hero-ground" />
+        <div className="new-glow" />
+        <img src="/hero/doom.webp" width={491} height={700} alt="" className="new-fig" draggable={false} />
+        <span className="new-badge">{t.newBadge}</span>
+      </div>
+      <div className="space-y-1.5">
+        <p className="font-festive text-3xl text-gold sm:text-4xl">{t.newTitle}</p>
+        <p>
+          <span className="new-eyes text-sm sm:text-base">{t.newEyes}</span>
+        </p>
+        <p className="text-sm text-white/85 sm:text-base">{t.newText}</p>
+      </div>
+    </button>
+  );
+};
 
 /** "Choose your size": the same figure in 15 cm (centre) with 10 cm and 5 cm at its sides looking up at it. */
 const SizeBanner = () => {
@@ -54,24 +77,27 @@ const PromoBanner = () => {
   );
 };
 
-const HeroSlider = () => {
+const HeroSlider = ({ onNew }: { onNew?: () => void }) => {
   const { t } = useLanguage();
   const [i, setI] = useState(0);
-  const [round, setRound] = useState(0);
+  // Each slide re-mounts (replaying its animation) only when it becomes the active one, not when it fades out.
+  const [rounds, setRounds] = useState([0, 0, 0]);
+  const bump = (n: number) => setRounds((r) => r.map((v, k) => (k === n ? v + 1 : v)));
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (paused) return;
     const id = window.setTimeout(() => {
-      setI((x) => (x + 1) % 2);
-      setRound((r) => r + 1);
-    }, SLIDE_MS);
+      const next = (i + 1) % SLIDE_MS.length;
+      setI(next);
+      bump(next);
+    }, SLIDE_MS[i]);
     return () => window.clearTimeout(id);
   }, [i, paused]);
 
   const go = (n: number) => {
     setI(n);
-    setRound((r) => r + 1);
+    bump(n);
   };
 
   return (
@@ -79,14 +105,17 @@ const HeroSlider = () => {
       <div className="hero-slides">
         {/* The active slide is re-mounted on every turn so its animations (the running figure) play again. */}
         <div className={`hero-slide space-y-4 ${i === 0 ? "is-on" : ""}`} aria-hidden={i !== 0}>
-          <PromoBanner key={i === 0 ? round : "idle"} />
+          <NewBanner key={rounds[0]} onClick={onNew} />
         </div>
         <div className={`hero-slide space-y-4 ${i === 1 ? "is-on" : ""}`} aria-hidden={i !== 1}>
-          <SizeBanner key={i === 1 ? round : "idle"} />
+          <PromoBanner key={rounds[1]} />
+        </div>
+        <div className={`hero-slide space-y-4 ${i === 2 ? "is-on" : ""}`} aria-hidden={i !== 2}>
+          <SizeBanner key={rounds[2]} />
         </div>
       </div>
       <div className="mt-3 flex justify-center gap-2">
-        {[t.promoTitle, t.sizeTitle].map((label, n) => (
+        {[t.newTitle, t.promoTitle, t.sizeTitle].map((label, n) => (
           <button
             key={n}
             onClick={() => go(n)}
