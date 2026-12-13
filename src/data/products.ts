@@ -58,6 +58,7 @@ const ROWS: Row[] = [
   ["bauble", 3612851, "christmas", "Christmas Bauble", "Коледна топка", "Ёлочный шар"],
   ["bauble-2", 3709459, "christmas", "Christmas Bauble No. 2", "Коледна топка №2", "Ёлочный шар №2"],
   ["bauble-3", 3760406, "christmas", "Christmas Bauble No. 3", "Коледна топка №3", "Ёлочный шар №3"],
+  ["wreath", 3804011, "christmas", "Christmas Wreath", "Коледен венец", "Рождественский венок"],
   ["present-1", 3678255, "christmas", "Gift Box No. 1", "Подарък №1", "Подарок №1"],
   ["present-2", 3684712, "christmas", "Gift Box No. 2", "Подарък №2", "Подарок №2"],
   ["hot-chocolate", 3740896, "christmas", "Hot Chocolate Mug", "Чаша горещ шоколад", "Кружка какао"],
@@ -189,6 +190,7 @@ const ROWS: Row[] = [
 // Exact model titles as the designer publishes them on MakerWorld (shown on the cards).
 const MW_TITLES: Record<number, string> = {
   3797213: "Goofy series DR. DOOM Movable Eyes",
+  3804011: "Goofy series – WREATH Movable Eyes NOAMS NOGLUE",
   3768418: "Goofy series NUTCRACKER Movable Eyes NOAMS NOGLUE",
   3726417: "Goofy series – SANTA Movable Eyes NO AMS",
   3751390: "Goofy series – RUDOLPF reindeer Movable Eyes NOAMS",
@@ -333,6 +335,7 @@ export const cleanTitle = (t: string) =>
 
 // Extra default photos (and a .mp4 video) after the cover (owner's word 13.12.2026; MakerWorld gallery, logo removed).
 const EXTRA_IMAGES: Record<string, string[]> = {
+  wreath: ["/products/wreath-video.mp4", "/products/wreath-2.webp", "/products/wreath-3.webp", "/products/wreath-4.webp", "/products/wreath-5.webp", "/products/wreath-6.webp", "/products/wreath-7.webp", "/products/wreath-8.webp", "/products/wreath-9.webp", "/products/wreath-10.webp", "/products/wreath-11.webp", "/products/wreath-12.webp"],
   "dr-doom": ["/products/dr-doom-video.mp4", "/products/dr-doom-2.webp", "/products/dr-doom-6.webp", "/products/dr-doom-8.webp", "/products/dr-doom-9.webp", "/products/dr-doom-10.webp", "/products/dr-doom-11.webp", "/products/dr-doom-7.webp", "/products/dr-doom-3.webp", "/products/dr-doom-4.webp", "/products/dr-doom-5.webp", "/products/dr-doom-12.webp"],
 };
 /** A gallery entry that is a video; its poster is the same path with .webp. */
