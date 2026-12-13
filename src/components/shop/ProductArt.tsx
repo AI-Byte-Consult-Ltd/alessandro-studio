@@ -1,4 +1,4 @@
-import type { Category, Product } from "@/data/products";
+import { isVideo, posterOf, type Category, type Product } from "@/data/products";
 
 // Product photo from the admin panel, or an illustrated stand-in until one is uploaded.
 const EMOJI: Record<string, string> = {
@@ -39,6 +39,15 @@ const BG: Record<Category, [string, string]> = {
 
 const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
   const photo = src ?? product.images[0];
+  if (photo && isVideo(photo)) {
+    const poster = posterOf(photo);
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-white">
+        <img src={poster} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
+        <video src={photo} poster={poster} autoPlay muted loop playsInline className="relative h-full w-full object-contain" aria-label={product.title} />
+      </div>
+    );
+  }
   if (photo) {
     // Whole photo, never cropped: any other aspect ratio is letterboxed over a blurred copy of itself.
     return (

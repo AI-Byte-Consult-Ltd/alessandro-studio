@@ -2,7 +2,7 @@ import { descFor } from "@/data/products";
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SIZE_PRICE, canBuy, type Product, type Size } from "@/data/products";
+import { SIZE_PRICE, canBuy, isVideo, posterOf, type Product, type Size } from "@/data/products";
 import { lineKey } from "@/contexts/CartContext";
 import SizePicker from "./SizePicker";
 import { fmtEur } from "@/data/shop";
@@ -56,7 +56,14 @@ const ProductDialog = ({
                 className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 ${n === i ? "border-holly" : "border-border"}`}
                 aria-label={`${n + 1}/${photos.length}`}
               >
-                <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                {isVideo(src) ? (
+                  <span className="relative block h-full w-full">
+                    <img src={posterOf(src)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-lg text-white">▶</span>
+                  </span>
+                ) : (
+                  <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                )}
               </button>
             ))}
           </div>
