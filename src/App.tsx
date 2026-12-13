@@ -12,6 +12,7 @@ import { LanguageProvider, useLanguage } from "@/contexts/LanguageContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { ShopProvider, useShop } from "@/contexts/ShopContext";
 import { fmtEur } from "@/data/shop";
+import { isVideo } from "@/data/products";
 import { fill } from "@/i18n";
 
 const Shop = () => {
@@ -33,7 +34,7 @@ const Shop = () => {
           "@type": "Product",
           name: p.title,
           description: t.kindText[p.kind],
-          image: p.images.map(abs),
+          image: p.images.filter((s) => !isVideo(s)).map(abs),
           brand: { "@type": "Brand", name: "Alessandro Studio" },
           // Sizes 5 / 10 / 15 cm at 5 / 10 / 15 EUR (11.12.2026).
           offers: {

@@ -331,8 +331,13 @@ export const cleanTitle = (t: string) =>
     .replace(/\s+([,)])/g, "$1")
     .trim();
 
-// Extra default photos after the cover (owner's word 13.12.2026).
-const EXTRA_IMAGES: Record<string, string[]> = { "dr-doom": ["/products/dr-doom-2.webp"] };
+// Extra default photos (and a .mp4 video) after the cover (owner's word 13.12.2026; MakerWorld gallery, logo removed).
+const EXTRA_IMAGES: Record<string, string[]> = {
+  "dr-doom": ["/products/dr-doom-video.mp4", "/products/dr-doom-2.webp", "/products/dr-doom-6.webp", "/products/dr-doom-8.webp", "/products/dr-doom-9.webp", "/products/dr-doom-10.webp", "/products/dr-doom-11.webp", "/products/dr-doom-7.webp", "/products/dr-doom-3.webp", "/products/dr-doom-4.webp", "/products/dr-doom-5.webp", "/products/dr-doom-12.webp"],
+};
+/** A gallery entry that is a video; its poster is the same path with .webp. */
+export const isVideo = (src: string) => /\.mp4$/i.test(src);
+export const posterOf = (src: string) => src.replace(/\.mp4$/i, ".webp");
 
 export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
