@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, CreditCard, Loader2, MapPin } from "lucide-react";
+import { Check, CheckCircle2, Copy, CreditCard, Loader2, MapPin } from "lucide-react";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,35 @@ interface Saved {
   total: number;
   payUrl: string | null;
 }
+
+// Fallback only: the Revolut Pro page itself (checkout.revolut.com/pay/...) has no amount, the buyer types it in.
+// Normally the server sends a fixed-amount payment-link instead.
+const needsManualAmount = (url: string) => /^https:\/\/checkout\.revolut\.com\/pay\//.test(url);
+
+const CopyRow = ({ label, value, copyLabel, copiedLabel }: { label: string; value: string; copyLabel: string; copiedLabel: string }) => {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setDone(true);
+      setTimeout(() => setDone(false), 1800);
+    } catch {
+      /* clipboard blocked: the value stays visible to copy by hand */
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left">
+      <div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="font-mono text-lg font-bold tracking-wide">{value}</div>
+      </div>
+      <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={copy}>
+        {done ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
+        {done ? copiedLabel : copyLabel}
+      </Button>
+    </div>
+  );
+};
 
 const Checkout = ({ onDone }: { onDone: () => void }) => {
   const { lines, subtotal, gifts, clear } = useCart();
@@ -111,10 +140,16 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
           <DialogTitle className="font-festive text-3xl text-holly">{fill(t.orderSaved, { ref: saved.ref })}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             {saved.payUrl
-              ? fill(t.payText, { total: fmtEur(saved.total), ref: saved.ref })
+              ? fill(needsManualAmount(saved.payUrl) ? t.payManual : t.payText, { total: fmtEur(saved.total), ref: saved.ref })
               : fill(t.payLater, { total: fmtEur(saved.total) })}
           </DialogDescription>
         </DialogHeader>
+        {saved.payUrl && needsManualAmount(saved.payUrl) && (
+          <div className="space-y-2">
+            <CopyRow label={t.payAmount} value={saved.total.toFixed(2)} copyLabel={t.copy} copiedLabel={t.copied} />
+            <CopyRow label={t.payRef} value={saved.ref} copyLabel={t.copy} copiedLabel={t.copied} />
+          </div>
+        )}
         {saved.payUrl && (
           <a href={saved.payUrl} target="_blank" rel="noopener noreferrer" className="block">
             <Button size="lg" className="w-full rounded-full bg-holly text-white hover:bg-holly/90">
