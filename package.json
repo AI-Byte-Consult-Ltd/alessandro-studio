@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist",
+    "deploy": "gh-pages -d dist --dotfiles",
     "app:build": "npm run build && node scripts/prepare-app.mjs && cap sync android",
     "app:sync": "node scripts/prepare-app.mjs && cap sync android"
   },
