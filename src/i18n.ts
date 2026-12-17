@@ -118,6 +118,7 @@ const en = {
   footerAbout: "Small 3D-printed gifts from a workshop in Bulgaria.",
   designCredit: "Designs by {designer}, printed by us under the designer's commercial licence.",
   rights: "All rights reserved.",
+  privacy: "Privacy policy",
   poweredBy: "Powered by",
 };
 
@@ -235,6 +236,7 @@ const bg: Dict = {
   footerAbout: "Малки 3D отпечатани подаръци от работилница в България.",
   designCredit: "Дизайн: {designer}, отпечатано от нас по търговския лиценз на дизайнера.",
   rights: "Всички права запазени.",
+  privacy: "Поверителност",
   poweredBy: "Powered by",
 };
 
@@ -350,6 +352,7 @@ const ru: Dict = {
   footerAbout: "Маленькие 3D-печатные подарки из мастерской в Болгарии.",
   designCredit: "Дизайн {designer}, печатаем мы по коммерческой лицензии автора.",
   rights: "Все права защищены.",
+  privacy: "Конфиденциальность",
   poweredBy: "Powered by",
 };
 

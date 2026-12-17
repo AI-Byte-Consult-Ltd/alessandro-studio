@@ -19,6 +19,7 @@ const Footer = () => {
         )}
         <div className="flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
           <span>© {year} Alessandro Studio. {t.rights}</span>
+          <a href="/privacy/" className="hover:text-white">{t.privacy}</a>
           <a href="https://aibyteconsult.com" target="_blank" rel="noopener noreferrer" className="hover:text-white">
             {t.poweredBy} AI Byte Consult
           </a>
