@@ -1,4 +1,5 @@
-// Build-time prerender of the shop page (dist/index.html).
+// Build-time prerender of the shop page (dist/index.html) and of one page per
+// catalogue section (dist/<section>/index.html, paths from src/data/categoryPaths.ts).
 //
 // Why: GitHub Pages serves the raw index.html, and in it #root is empty. Search
 // engines that do not run JavaScript, ChatGPT and other AI browsers saw only the
@@ -19,7 +20,9 @@
 import { createServer } from "node:http";
 import { readFile, writeFile, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { CATEGORY_PATHS } from "../src/data/categoryPaths.ts";
 
 const distDir = path.resolve("dist");
 const CATALOG_API = "https://n8n.aibyteconsult.com/webhook/alessandro-catalog";
@@ -51,11 +54,13 @@ const MIME = {
 const indexFile = path.join(distDir, "index.html");
 const original = await readFile(indexFile, "utf8");
 
-// Serves dist/ the way GitHub Pages does; "/" always gets the pristine file.
+const routes = ["/", ...Object.values(CATEGORY_PATHS).map((slug) => `/${slug}/`)];
+
+// Serves dist/ the way GitHub Pages does; every page route gets the pristine file.
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/" || url.pathname === "/index.html") {
+    if (routes.includes(url.pathname) || url.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": MIME[".html"] });
       return res.end(original);
     }
@@ -136,43 +141,70 @@ try {
     return route.abort();
   });
 
-  const page = await context.newPage();
-  let catalogOk = false;
-  page.on("response", (r) => {
-    if (r.url().startsWith(CATALOG_API) && r.ok()) catalogOk = true;
-  });
-  await page.goto(`${origin}/`, { waitUntil: "networkidle", timeout: 30000 });
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 800) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 60));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-  await page.waitForTimeout(500);
-
-  const rendered = cleanMarkup(await page.$eval("#root", (el) => el.innerHTML));
-  // Structured data that react-helmet-async put into <head> (product list with
-  // prices). Kept with its data-rh attribute, so Helmet replaces it on load
-  // instead of adding a second copy.
-  const headLd = await page.$$eval('head script[type="application/ld+json"][data-rh]', (els) =>
-    els.map((el) => el.outerHTML).join("\n"),
-  );
-  const lang = await page.evaluate(() => document.documentElement.lang || "en");
+  const escapeAttr = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const marker = '<div id="root"></div>';
-  if (!catalogOk) {
-    // Without the owner's data the static defaults could show hidden products or
-    // wrong prices: keep the plain file rather than freeze something untrue.
-    console.warn("Prerender: catalogue API did not answer, kept the plain index.html.");
-  } else if (lang !== "en") {
-    console.warn(`Prerender: page rendered in "${lang}", kept the plain index.html.`);
-  } else if (!original.includes(marker) || wordCount(rendered) < 100) {
-    console.warn(`Prerender: nothing useful rendered (${wordCount(rendered)} words), kept the plain index.html.`);
-  } else {
-    await writeFile(indexFile, original.replace(marker, `<div id="root">${rendered}</div>`).replace("</head>", `${headLd}\n</head>`), "utf8");
-    console.log(`Prerender: wrote full HTML for / (${wordCount(rendered)} words).`);
+  let written = 0;
+  for (const route of routes) {
+    const page = await context.newPage();
+    let catalogOk = false;
+    page.on("response", (r) => {
+      if (r.url().startsWith(CATALOG_API) && r.ok()) catalogOk = true;
+    });
+    try {
+      await page.goto(`${origin}${route}`, { waitUntil: "networkidle", timeout: 30000 });
+      await page.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 800) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        window.scrollTo(0, 0);
+      });
+      await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(500);
+
+      const rendered = cleanMarkup(await page.$eval("#root", (el) => el.innerHTML));
+      // Structured data that react-helmet-async put into <head> (product list with
+      // prices). Kept with its data-rh attribute, so Helmet replaces it on load
+      // instead of adding a second copy.
+      const headLd = await page.$$eval('head script[type="application/ld+json"][data-rh]', (els) =>
+        els.map((el) => el.outerHTML).join("\n"),
+      );
+      const title = await page.title();
+      const canonical = await page.$eval('link[rel="canonical"][data-rh]', (el) => el.href).catch(() => null);
+      const lang = await page.evaluate(() => document.documentElement.lang || "en");
+      if (!catalogOk) {
+        // Without the owner's data the static defaults could show hidden products or
+        // wrong prices: keep the plain file rather than freeze something untrue.
+        console.warn(`Prerender: ${route} catalogue API did not answer, page kept plain.`);
+      } else if (lang !== "en") {
+        console.warn(`Prerender: ${route} rendered in "${lang}", page kept plain.`);
+      } else if (!original.includes(marker) || wordCount(rendered) < 100 || !canonical) {
+        console.warn(`Prerender: ${route} nothing useful rendered (${wordCount(rendered)} words), page kept plain.`);
+      } else {
+        // The static <head> was written for "/": give each section page its own
+        // title, canonical and share URL, as the app sets them in the browser.
+        const t = escapeAttr(title);
+        const c = escapeAttr(canonical);
+        const html = original
+          .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
+          .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${c}$2`)
+          .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${c}$2`)
+          .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${t}$2`)
+          .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${t}$2`)
+          .replace(marker, `<div id="root">${rendered}</div>`)
+          .replace("</head>", `${headLd}\n</head>`);
+        const dir = path.join(distDir, route.slice(1));
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, "index.html"), html, "utf8");
+        written += 1;
+      }
+    } catch (error) {
+      console.warn(`Prerender: ${route} kept plain (${error.message.split("\n")[0]}).`);
+    } finally {
+      await page.close();
+    }
   }
+  console.log(`Prerender: wrote full HTML for ${written} of ${routes.length} pages.`);
 } catch (error) {
   console.warn(`Prerender: kept the plain index.html (${error.message.split("\n")[0]}).`);
 } finally {

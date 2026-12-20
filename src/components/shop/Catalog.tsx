@@ -12,7 +12,8 @@ import { useShop } from "@/contexts/ShopContext";
 import ProductArt from "./ProductArt";
 import ProductDialog from "./ProductDialog";
 
-export type CatKey = Category | "all";
+import type { CatKey } from "@/data/categoryPaths";
+export type { CatKey };
 
 /** Section buttons. Since 11.12 (owner's word) they sit in the hero, in place of the old CTA button and pills. */
 export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey) => void }) => {
