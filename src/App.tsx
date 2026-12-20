@@ -1,5 +1,5 @@
 import { HelmetProvider } from "react-helmet-async";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -14,10 +14,33 @@ import { ShopProvider, useShop } from "@/contexts/ShopContext";
 import { fmtEur } from "@/data/shop";
 import { isVideo } from "@/data/products";
 import { fill } from "@/i18n";
+import { catFromPath, pathForCat } from "@/data/categoryPaths";
 
 const Shop = () => {
-  const [cat, setCat] = useState<CatKey>("christmas");
+  // The open section lives in the address (/halloween/), so a link to a section can be shared.
+  // "/" opens the Christmas section, as before.
+  const [cat, setCat] = useState<CatKey>(() => catFromPath(window.location.pathname) ?? "christmas");
+  const [routed, setRouted] = useState(() => catFromPath(window.location.pathname) !== null);
   const { t } = useLanguage();
+  const scrollToStalls = () => document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const pick = (c: CatKey) => {
+    if (window.location.pathname !== pathForCat(c)) window.history.pushState(null, "", pathForCat(c));
+    setCat(c);
+    setRouted(true);
+    scrollToStalls();
+  };
+  useEffect(() => {
+    // A shared section link opens at the catalogue, not at the top of the page.
+    if (routed) scrollToStalls();
+    const onPop = () => {
+      const c = catFromPath(window.location.pathname);
+      setCat(c ?? "christmas");
+      setRouted(c !== null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { shipping: SHIPPING, open: SHOP_OPEN, loaded, products } = useShop();
   const SITE = "https://alessandro-studio.eu";
   const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
@@ -55,9 +78,13 @@ const Shop = () => {
   return (
     <>
       <SEO
-        title="Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
+        title={
+          routed
+            ? `${cat === "all" ? t.all : t.categories[cat]} · Alessandro Studio, 3D-printed gifts from Bulgaria`
+            : "Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
+        }
         description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments and forest animals. Коледен базар на 3D принтирани подаръци, доставка в България."
-        canonical="https://alessandro-studio.eu/"
+        canonical={routed ? SITE + pathForCat(cat) : SITE + "/"}
         jsonLd={[
           { "@context": "https://schema.org", "@type": "Store", name: "Alessandro Studio", url: SITE + "/", image: SITE + "/og-image.jpg", address: { "@type": "PostalAddress", addressCountry: "BG" } },
           ...(itemList.itemListElement.length ? [itemList] : []),
@@ -73,18 +100,12 @@ const Shop = () => {
               <p className="text-sm font-bold uppercase tracking-[0.3em] text-gold">★ {t.tagline} ★</p>
               <h1 className="text-5xl leading-tight sm:text-6xl">{t.heroTitle}</h1>
               <HeroSlider
-                onNew={() => {
-                  setCat("halloween");
-                  document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
+                onNew={() => pick("halloween")}
               />
               <p className="text-lg text-white/85">{t.heroText}</p>
               <CategoryTabs
                 cat={cat}
-                onPick={(c) => {
-                  setCat(c);
-                  document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
+                onPick={pick}
               />
             </div>
           </section>
