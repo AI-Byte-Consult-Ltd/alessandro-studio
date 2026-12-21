@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { syncPushLanguage } from "@/native/push";
 import { DICT, LANGS, type Dict, type Lang } from "@/i18n";
 
 interface LanguageContextType {
@@ -31,6 +32,8 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       /* ignore */
     }
+    document.documentElement.lang = l;
+    syncPushLanguage();
   };
 
   useEffect(() => {

@@ -23,6 +23,9 @@ export const ORDER_API = `${N8N}/alessandro-shop-order`;
 /** Ideas and wishes from the form at the bottom of the page, e-mailed to the owner (n8n). */
 export const FEEDBACK_API = `${N8N}/alessandro-feedback`;
 
+/** Saves the phone for push notifications of the Android app (n8n). */
+export const PUSH_API = `${N8N}/alessandro-push`;
+
 export const EU_COUNTRIES = [
   "Austria", "Belgium", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France",
   "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta",

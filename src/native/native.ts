@@ -6,9 +6,11 @@
  *    where Google Pay and saved cards work;
  *  - the Android back button closes an open dialog first (cart, product, checkout), then leaves
  *    the app;
+ *  - push notifications (push.ts);
  *  - status bar in the shop's dark green.
  */
 import { Capacitor } from "@capacitor/core";
+import { initPush } from "@/native/push";
 
 export const isNativeApp = Capacitor.isNativePlatform();
 const SITE = "https://alessandro-studio.eu";
@@ -99,4 +101,6 @@ export async function initNative() {
       /* ignore */
     }
   }).catch(() => undefined);
+
+  initPush((path) => openOwn(new URL(path, location.origin))).catch((e) => console.error("push setup:", e));
 }
