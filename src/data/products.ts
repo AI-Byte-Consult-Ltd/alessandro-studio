@@ -330,6 +330,7 @@ const EXTRA_IMAGES: Record<string, string[]> = {
   "dr-doom": ["/products/dr-doom-video.mp4", "/products/dr-doom-2.webp", "/products/dr-doom-6.webp", "/products/dr-doom-8.webp", "/products/dr-doom-9.webp", "/products/dr-doom-10.webp", "/products/dr-doom-11.webp", "/products/dr-doom-7.webp", "/products/dr-doom-3.webp", "/products/dr-doom-4.webp", "/products/dr-doom-5.webp", "/products/dr-doom-12.webp"],
   "christmas-star": ["/products/christmas-star-video.mp4", "/products/christmas-star-2.webp", "/products/christmas-star-3.webp", "/products/christmas-star-4.webp", "/products/christmas-star-5.webp", "/products/christmas-star-6.webp", "/products/christmas-star-7.webp", "/products/christmas-star-8.webp", "/products/christmas-star-9.webp"],
   "santa-hat": ["/products/santa-hat-video.mp4", "/products/santa-hat-2.webp", "/products/santa-hat-3.webp", "/products/santa-hat-4.webp", "/products/santa-hat-5.webp", "/products/santa-hat-6.webp", "/products/santa-hat-7.webp"],
+  flamingo: ["/products/flamingo-2.webp", "/products/flamingo-3.webp", "/products/flamingo-4.webp", "/products/flamingo-5.webp", "/products/flamingo-6.webp", "/products/flamingo-7.webp", "/products/flamingo-8.webp", "/products/flamingo-9.webp", "/products/flamingo-10.webp", "/products/flamingo-11.webp"],
 };
 /** A gallery entry that is a video; its poster is the same path with .webp. */
 export const isVideo = (src: string) => /\.mp4$/i.test(src);
@@ -356,7 +357,7 @@ export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "hallowe
  * "Popular" section (owner's word 21.12.2026). A piece listed here keeps its own section too, so the
  * Christmas 3 + 1 promo still counts it. The section shows the pieces in this order.
  */
-export const POPULAR: string[] = ["christmas-star", "santa-hat"];
+export const POPULAR: string[] = ["christmas-star", "santa-hat", "flamingo"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
 
