@@ -1,7 +1,7 @@
 import { descFor } from "@/data/products";
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { CATEGORIES, DEFAULT_SIZE, SIZE_PRICE, canBuy, type Category, type Product, type Size } from "@/data/products";
+import { CATEGORIES, DEFAULT_SIZE, POPULAR, SIZE_PRICE, canBuy, type Product, type Size } from "@/data/products";
 import { lineKey } from "@/contexts/CartContext";
 import SizePicker from "./SizePicker";
 import { fmtEur } from "@/data/shop";
@@ -14,6 +14,12 @@ import ProductDialog from "./ProductDialog";
 
 import type { CatKey } from "@/data/categoryPaths";
 export type { CatKey };
+
+const inSection = (products: Product[], cat: CatKey): Product[] => {
+  if (cat === "all") return products;
+  if (cat === "popular") return POPULAR.flatMap((id) => products.find((p) => p.id === id) ?? []);
+  return products.filter((p) => p.category === cat);
+};
 
 /** Section buttons. Since 11.12 (owner's word) they sit in the hero, in place of the old CTA button and pills. */
 export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey) => void }) => {
@@ -33,6 +39,7 @@ export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey)
   );
   return (
     <div className="flex flex-wrap justify-center gap-2">
+      {inSection(products, "popular").length > 0 && tab("popular", t.popular, inSection(products, "popular").length)}
       {/* A section whose pieces are all hidden in the admin panel is not shown. */}
       {CATEGORIES.filter((c) => products.some((p) => p.category === c)).map((c) =>
         tab(c, t.categories[c], products.filter((p) => p.category === c).length),
@@ -49,12 +56,12 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
   const [selected, setSelected] = useState<Product | null>(null);
   const [sizes, setSizes] = useState<Record<string, Size>>({});
 
-  const shown = cat === "all" ? products : products.filter((p) => p.category === cat);
+  const shown = inSection(products, cat);
   const inCart = new Set(lines.map((l) => l.key));
 
   return (
     <section id="stalls" className="relative z-10 container mx-auto scroll-mt-40 px-4 pt-8">
-      <h2 className="mb-6 text-center font-festive text-4xl text-holly">{cat === "all" ? t.all : t.categories[cat]}</h2>
+      <h2 className="mb-6 text-center font-festive text-4xl text-holly">{cat === "all" ? t.all : cat === "popular" ? t.popular : t.categories[cat]}</h2>
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((p) => {

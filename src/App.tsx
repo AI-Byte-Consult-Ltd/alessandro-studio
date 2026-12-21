@@ -80,7 +80,7 @@ const Shop = () => {
       <SEO
         title={
           routed
-            ? `${cat === "all" ? t.all : t.categories[cat]} · Alessandro Studio, 3D-printed gifts from Bulgaria`
+            ? `${cat === "all" ? t.all : cat === "popular" ? t.popular : t.categories[cat]} · Alessandro Studio, 3D-printed gifts from Bulgaria`
             : "Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
         }
         description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments and forest animals. Коледен базар на 3D принтирани подаръци, доставка в България."

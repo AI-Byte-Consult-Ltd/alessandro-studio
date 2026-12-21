@@ -4,9 +4,10 @@
 // other than types.
 import type { Category } from "./products";
 
-export type CatKey = Category | "all";
+export type CatKey = Category | "popular" | "all";
 
 export const CATEGORY_PATHS: Record<CatKey, string> = {
+  popular: "popular",
   christmas: "christmas",
   winter: "winter-forest",
   autumn: "autumn",

@@ -62,6 +62,8 @@ const ROWS: Row[] = [
   ["present-1", 3678255, "christmas", "Gift Box No. 1", "Подарък №1", "Подарок №1"],
   ["present-2", 3684712, "christmas", "Gift Box No. 2", "Подарък №2", "Подарок №2"],
   ["hot-chocolate", 3740896, "christmas", "Hot Chocolate Mug", "Чаша горещ шоколад", "Кружка какао"],
+  ["christmas-star", 3844501, "christmas", "Christmas Star", "Коледна звезда", "Рождественская звезда"],
+  ["santa-hat", 3867304, "christmas", "Santa Hat", "Шапка на Дядо Коледа", "Шапка Санты"],
   // Winter & autumn forest
   ["pinecone", 3579899, "winter", "Pine Cone", "Шишарка", "Шишка"],
   ["little-fawn", 3564655, "winter", "Little Fawn", "Сърничка", "Оленёнок-малыш"],
@@ -182,6 +184,8 @@ const ROWS: Row[] = [
 
 // Exact model titles as the designer publishes them on MakerWorld (shown on the cards).
 const MW_TITLES: Record<number, string> = {
+  3867304: "Goofy Series –SANTA HAT Moving eyes NO AMS NO GLUE",
+  3844501: "Goofy series – CHRISTMAS STAR Movable Eyes NOAMS",
   3797213: "Goofy series DR. DOOM Movable Eyes",
   3804011: "Goofy series – WREATH Movable Eyes NOAMS NOGLUE",
   3768418: "Goofy series NUTCRACKER Movable Eyes NOAMS NOGLUE",
@@ -324,6 +328,8 @@ const EXTRA_IMAGES: Record<string, string[]> = {
   hedgehog: ["/products/hedgehog-2.webp", "/products/hedgehog-3.webp", "/products/hedgehog-4.webp", "/products/hedgehog-5.webp", "/products/hedgehog-6.webp", "/products/hedgehog-7.webp", "/products/hedgehog-8.webp", "/products/hedgehog-9.webp", "/products/hedgehog-10.webp"],
   wreath: ["/products/wreath-video.mp4", "/products/wreath-2.webp", "/products/wreath-3.webp", "/products/wreath-4.webp", "/products/wreath-5.webp", "/products/wreath-6.webp", "/products/wreath-7.webp", "/products/wreath-8.webp", "/products/wreath-9.webp", "/products/wreath-10.webp", "/products/wreath-11.webp", "/products/wreath-12.webp"],
   "dr-doom": ["/products/dr-doom-video.mp4", "/products/dr-doom-2.webp", "/products/dr-doom-6.webp", "/products/dr-doom-8.webp", "/products/dr-doom-9.webp", "/products/dr-doom-10.webp", "/products/dr-doom-11.webp", "/products/dr-doom-7.webp", "/products/dr-doom-3.webp", "/products/dr-doom-4.webp", "/products/dr-doom-5.webp", "/products/dr-doom-12.webp"],
+  "christmas-star": ["/products/christmas-star-video.mp4", "/products/christmas-star-2.webp", "/products/christmas-star-3.webp", "/products/christmas-star-4.webp", "/products/christmas-star-5.webp", "/products/christmas-star-6.webp", "/products/christmas-star-7.webp", "/products/christmas-star-8.webp", "/products/christmas-star-9.webp"],
+  "santa-hat": ["/products/santa-hat-video.mp4", "/products/santa-hat-2.webp", "/products/santa-hat-3.webp", "/products/santa-hat-4.webp", "/products/santa-hat-5.webp", "/products/santa-hat-6.webp", "/products/santa-hat-7.webp"],
 };
 /** A gallery entry that is a video; its poster is the same path with .webp. */
 export const isVideo = (src: string) => /\.mp4$/i.test(src);
@@ -345,6 +351,12 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
 }));
 
 export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts"];
+
+/**
+ * "Popular" section (owner's word 21.12.2026). A piece listed here keeps its own section too, so the
+ * Christmas 3 + 1 promo still counts it. The section shows the pieces in this order.
+ */
+export const POPULAR: string[] = ["christmas-star", "santa-hat"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
 
