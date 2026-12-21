@@ -4,7 +4,7 @@ import { isVideo, posterOf, type Category, type Product } from "@/data/products"
 const EMOJI: Record<string, string> = {
   nutcracker: "💂", santa: "🎅", reindeer: "🦌", "christmas-tree": "🎄", snowman: "⛄", "gingerbread-man": "🍪",
   "candy-cane": "🍭", bauble: "🔴", "bauble-2": "🟢", "bauble-3": "🟡", "present-1": "🎁", "present-2": "🎁",
-  "hot-chocolate": "☕", pinecone: "🌲", "little-fawn": "🦌", hedgehog: "🦔", chestnut: "🌰", mushroom: "🍄",
+  "hot-chocolate": "☕", "christmas-star": "⭐", "santa-hat": "🎅", pinecone: "🌲", "little-fawn": "🦌", hedgehog: "🦔", chestnut: "🌰", mushroom: "🍄",
   acorn: "🌰", leaf: "🍁", turkey: "🦃", "roast-turkey": "🍗", pigeon: "🕊️", pumpkin: "🎃", ghost: "👻",
   witch: "🧙", "witch-hat": "🧙", "black-cat": "🐈‍⬛", bat: "🦇", vampire: "🧛", skeleton: "💀", mummy: "🧟",
   zombie: "🧟", werewolf: "🐺", "grim-reaper": "💀", candle: "🕯️", scarecrow: "🌾", gravestones: "🪦",
