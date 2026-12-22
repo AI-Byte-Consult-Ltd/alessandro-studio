@@ -8,6 +8,7 @@ import { fmtEur } from "@/data/shop";
 import { maxQty } from "@/data/products";
 import Checkout from "./Checkout";
 import { fill } from "@/i18n";
+import { track } from "@/lib/visits";
 
 const CartSheet = () => {
   const { lines, subtotal, gifts, toNextGift, setQty, open, setOpen } = useCart();
@@ -71,7 +72,7 @@ const CartSheet = () => {
                   <span>{t.subtotal}</span>
                   <span>{fmtEur(subtotal)}</span>
                 </div>
-                <Button size="lg" className="w-full rounded-full bg-holly text-white hover:bg-holly/90" onClick={() => setStep("checkout")}>
+                <Button size="lg" className="w-full rounded-full bg-holly text-white hover:bg-holly/90" onClick={() => { setStep("checkout"); track("checkout"); }}>
                   {t.checkout}
                 </Button>
               </>

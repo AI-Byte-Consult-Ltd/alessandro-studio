@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_SIZE, PROMO_EVERY, SIZE_PRICE, canBuy, isSize, maxQty, promoCount, type Product, type Size } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
+import { track } from "@/lib/visits";
 
 export interface CartLine {
   /** "<product id>|<size>" */
@@ -83,6 +84,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
     add: (id, size) => {
       const key = lineKey(id, size);
+      track("cart", id);
       setItems((c) => ({ ...c, [key]: Math.min(cap(key), (c[key] ?? 0) + 1) }));
     },
     setQty: (key, qty) =>

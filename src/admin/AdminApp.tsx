@@ -7,6 +7,8 @@ import { DICT } from "@/i18n";
 
 const RU = DICT.ru;
 import { AuthError, adminCall, errorText, getToken, preparePhoto, setToken } from "./api";
+import Stats from "./Stats";
+import { OWN_KEY } from "@/lib/visits";
 
 const input = "w-full rounded-lg border-2 border-border bg-white px-3 py-2 text-sm focus:border-holly focus:outline-none";
 const btn = "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50";
@@ -484,6 +486,12 @@ const AdminApp = () => {
 
   useEffect(() => {
     if (!authed) return;
+    // This browser is the owner's: its visits are left out of the statistics.
+    try {
+      localStorage.setItem(OWN_KEY, "1");
+    } catch {
+      /* storage unavailable */
+    }
     adminCall("check").catch((e) => e instanceof AuthError && onAuth());
     fetch(CATALOG_API, { cache: "no-store" })
       .then((r) => r.json())
@@ -539,6 +547,7 @@ const AdminApp = () => {
       {data && (
         <>
           <Orders onAuth={onAuth} />
+          <Stats onAuth={onAuth} />
           <Settings settings={data.settings ?? {}} onAuth={onAuth} />
 
           <section className="space-y-3">
