@@ -26,6 +26,9 @@ export const FEEDBACK_API = `${N8N}/alessandro-feedback`;
 /** Saves the phone for push notifications of the Android app (n8n). */
 export const PUSH_API = `${N8N}/alessandro-push`;
 
+/** Visitor counter without cookies, and its numbers for the admin panel (n8n). */
+export const VISITS_API = `${N8N}/alessandro-visits`;
+
 export const EU_COUNTRIES = [
   "Austria", "Belgium", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France",
   "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta",

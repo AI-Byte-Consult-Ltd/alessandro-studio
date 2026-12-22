@@ -15,6 +15,7 @@ import { fmtEur } from "@/data/shop";
 import { isVideo } from "@/data/products";
 import { fill } from "@/i18n";
 import { catFromPath, pathForCat } from "@/data/categoryPaths";
+import { track } from "@/lib/visits";
 
 const Shop = () => {
   // The open section lives in the address (/halloween/), so a link to a section can be shared.
@@ -24,7 +25,10 @@ const Shop = () => {
   const { t } = useLanguage();
   const scrollToStalls = () => document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const pick = (c: CatKey) => {
-    if (window.location.pathname !== pathForCat(c)) window.history.pushState(null, "", pathForCat(c));
+    if (window.location.pathname !== pathForCat(c)) {
+      window.history.pushState(null, "", pathForCat(c));
+      track("view");
+    }
     setCat(c);
     setRouted(true);
     scrollToStalls();
@@ -32,10 +36,12 @@ const Shop = () => {
   useEffect(() => {
     // A shared section link opens at the catalogue, not at the top of the page.
     if (routed) scrollToStalls();
+    track("view");
     const onPop = () => {
       const c = catFromPath(window.location.pathname);
       setCat(c ?? "christmas");
       setRouted(c !== null);
+      track("view");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);

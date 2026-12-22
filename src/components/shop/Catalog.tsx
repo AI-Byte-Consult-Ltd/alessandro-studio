@@ -11,6 +11,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useShop } from "@/contexts/ShopContext";
 import ProductArt from "./ProductArt";
 import ProductDialog from "./ProductDialog";
+import { track } from "@/lib/visits";
 
 import type { CatKey } from "@/data/categoryPaths";
 export type { CatKey };
@@ -57,6 +58,10 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
   const [sizes, setSizes] = useState<Record<string, Size>>({});
 
   const shown = inSection(products, cat);
+  const show = (p: Product) => {
+    setSelected(p);
+    track("product", p.id);
+  };
   const inCart = new Set(lines.map((l) => l.key));
 
   return (
@@ -70,7 +75,7 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
           const added = inCart.has(lineKey(p.id, size));
           return (
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
-              <button onClick={() => setSelected(p)} className="relative aspect-[4/3] text-left" aria-label={p.title}>
+              <button onClick={() => show(p)} className="relative aspect-[4/3] text-left" aria-label={p.title}>
                 <ProductArt product={p} />
                 {p.images.length > 1 && (
                   <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white">
@@ -79,7 +84,7 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
                 )}
               </button>
               <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
-                <button onClick={() => setSelected(p)} className="text-left">
+                <button onClick={() => show(p)} className="text-left">
                   <h3 className="break-words text-base leading-tight text-holly sm:text-lg [hyphens:auto]">{p.title}</h3>
                   {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
                 </button>
