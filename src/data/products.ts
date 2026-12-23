@@ -12,18 +12,18 @@
 // https://alessandro-studio.eu/admin/ and served by the shop API (see src/data/shop.ts);
 // the site merges them over this list at load time.
 
-export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "decor" | "gifts";
+export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "heroes" | "decor" | "gifts";
 
 export interface Product {
   id: string;
-  /** MakerWorld model id of the design (for the licence record and attribution). */
+  /** MakerWorld model id of the design (for the licence record and attribution); 0 for the owner's own piece. */
   mw: number;
   category: Category;
   /** Title exactly as on MakerWorld; the admin panel can override it. */
   title: string;
   name: { en: string; bg: string; ru: string };
-  /** Flexi = articulated body; decor = sculptural single-colour piece. */
-  kind: "goofy" | "flexi" | "articulated" | "decor" | "gift";
+  /** Flexi = articulated body; decor = sculptural single-colour piece; figure = a piece filled in by the owner. */
+  kind: "goofy" | "flexi" | "articulated" | "decor" | "gift" | "figure";
   price: number | null;
   /** Own description from the admin panel; empty = the generic text for its kind. */
   description: string;
@@ -336,7 +336,7 @@ const EXTRA_IMAGES: Record<string, string[]> = {
 export const isVideo = (src: string) => /\.mp4$/i.test(src);
 export const posterOf = (src: string) => src.replace(/\.mp4$/i, ".webp");
 
-export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
+const LICENSED: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
   mw,
   category,
@@ -351,7 +351,31 @@ export const PRODUCTS: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind
   stockQty: null,
 }));
 
-export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "decor", "gifts"];
+/**
+ * "Heroes" section (owner's word 23.12.2026): 20 empty pieces that the owner fills in himself in the admin panel.
+ * They stay hidden until he switches "hidden" off there. The same ids are listed in n8n [77 SHOP] and [76 SHOP].
+ */
+const HERO_SLOTS = 20;
+const HEROES: Product[] = Array.from({ length: HERO_SLOTS }, (_, i) => ({
+  id: `hero-${i + 1}`,
+  mw: 0,
+  category: "heroes",
+  title: "",
+  name: { en: `Hero ${i + 1}`, bg: `Герой ${i + 1}`, ru: `Герой ${i + 1}` },
+  kind: "figure",
+  price: null,
+  description: "",
+  images: [],
+  hidden: true,
+  stock: "",
+  stockQty: null,
+}));
+/** An empty piece for the owner to fill in: it has no text or photo of its own. */
+export const isBlank = (p: Product) => p.kind === "figure";
+
+export const PRODUCTS: Product[] = [...LICENSED, ...HEROES];
+
+export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "heroes", "decor", "gifts"];
 
 /**
  * "Popular" section (owner's word 21.12.2026). A piece listed here keeps its own section too, so the
