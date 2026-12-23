@@ -316,7 +316,7 @@ BEGIN
     st := COALESCE(q->>'stock_status', '');
     IF st NOT IN ('', 'in_stock', 'sold_out', 'available', 'coming_soon') THEN RETURN jsonb_build_object('ok', false, 'error', 'stock', 'status', 400); END IF;
     IF st = 'available' THEN
-      IF COALESCE(q->>'stock_qty', '') !~ '^\d{1,4}$' THEN RETURN jsonb_build_object('ok', false, 'error', 'stock', 'status', 400); END IF;
+      IF COALESCE(q->>'stock_qty', '') !~ '^\d{1,4}\Z' THEN RETURN jsonb_build_object('ok', false, 'error', 'stock', 'status', 400); END IF;
       qty := (q->>'stock_qty')::int;
       IF qty = 0 THEN st := 'sold_out'; END IF;
     END IF;
@@ -335,7 +335,7 @@ BEGIN
 
   IF act = 'upload' THEN
     IF COALESCE(q->>'mime', '') NOT IN ('image/jpeg', 'image/webp', 'image/png') THEN RETURN jsonb_build_object('ok', false, 'error', 'mime', 'status', 400); END IF;
-    IF length(COALESCE(q->>'data', '')) NOT BETWEEN 100 AND 3000000 OR q->>'data' !~ '^[A-Za-z0-9+/]+=*$' THEN
+    IF length(COALESCE(q->>'data', '')) NOT BETWEEN 100 AND 3000000 OR q->>'data' !~ '^[A-Za-z0-9+/]+=*\Z' THEN
       RETURN jsonb_build_object('ok', false, 'error', 'image', 'status', 400);
     END IF;
     IF jsonb_array_length(COALESCE(row_.images, '[]'::jsonb)) >= 8 THEN RETURN jsonb_build_object('ok', false, 'error', 'too_many_images', 'status', 400); END IF;
