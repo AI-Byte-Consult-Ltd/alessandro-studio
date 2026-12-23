@@ -195,7 +195,7 @@ SELECT p.id, p.title, p.description, p.price, p.hidden, p.images, p.stock_status
 FROM alessandro_products p LEFT JOIN alessandro_categories c ON c.id = p.category;
 
 -- Public catalogue. "hidden" is the final answer for the site and for older versions of the Android app;
--- "own_hidden" is the owner's own switch, for the admin panel.
+-- "own_hidden" is the switch set by the owner, for the admin panel.
 CREATE OR REPLACE FUNCTION alessandro_catalog() RETURNS json LANGUAGE sql STABLE AS $fn$
   SELECT json_build_object(
     'products', COALESCE((SELECT json_object_agg(id, json_build_object(
@@ -221,7 +221,7 @@ CREATE OR REPLACE FUNCTION alessandro_shop_data() RETURNS json LANGUAGE sql STAB
       FROM alessandro_products WHERE stock_status IS NOT NULL), '{}'::json));
 $fn$;
 
--- Sizes sent by the admin panel: sorted and rounded. '"standard"' for the standard set, NULL when they are not valid.
+-- Sizes sent by the admin panel: sorted and rounded. The JSON string "standard" for the standard set, NULL when they are not valid.
 CREATE OR REPLACE FUNCTION alessandro_sizes(v jsonb) RETURNS jsonb LANGUAGE plpgsql IMMUTABLE AS $fn$
 DECLARE r jsonb; n int; d int; ok boolean;
 BEGIN
