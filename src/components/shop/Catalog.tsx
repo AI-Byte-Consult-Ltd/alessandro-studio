@@ -86,7 +86,7 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
               <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
                 <button onClick={() => show(p)} className="text-left">
                   <h3 className="break-words text-base leading-tight text-holly sm:text-lg [hyphens:auto]">{p.title}</h3>
-                  {lang !== "en" && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
+                  {lang !== "en" && p.name[lang] !== p.title && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{p.name[lang]}</p>}
                 </button>
                 <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{descFor(p.description, lang) || t.kindText[p.kind]}</p>
                 <StockLine product={p} />

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { PRODUCTS, type Product } from "@/data/products";
+import { PRODUCTS, isBlank, type Product } from "@/data/products";
 import { CATALOG_API, imageUrl, type ShippingZone } from "@/data/shop";
 
 /** What the catalogue API returns (owner edits from the admin panel). */
@@ -38,9 +38,12 @@ export const mergeCatalog = (data: CatalogResponse | null): Product[] =>
   PRODUCTS.map((p) => {
     const o = data?.products?.[p.id];
     if (!o) return p;
+    const title = o.title?.trim() || p.title;
     return {
       ...p,
-      title: o.title?.trim() || p.title,
+      title,
+      // A piece filled in by the owner has one name for all languages.
+      name: isBlank(p) && title ? { en: title, bg: title, ru: title } : p.name,
       description: o.description?.trim() || "",
       price: num(o.price),
       hidden: !!o.hidden,

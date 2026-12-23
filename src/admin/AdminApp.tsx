@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, MapPin, RefreshCw, Trash2 } from "lucide-react";
-import { CATEGORIES, PRODUCTS, descFor, type Category, type Product } from "@/data/products";
+import { CATEGORIES, PRODUCTS, descFor, isBlank, type Category, type Product } from "@/data/products";
 import { CATALOG_API, imageUrl } from "@/data/shop";
 import type { CatalogResponse } from "@/contexts/ShopContext";
 import { DICT } from "@/i18n";
@@ -291,14 +291,14 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
     () => ({
       title: raw?.title?.trim() || p.title,
       // Pre-filled with exactly what the site shows now (owner's word 10.12): his own text or the standard one.
-      descEn: descFor(raw?.description, "en") || DICT.en.kindText[p.kind],
-      descBg: descFor(raw?.description, "bg") || DICT.bg.kindText[p.kind],
+      descEn: descFor(raw?.description, "en") || (isBlank(p) ? "" : DICT.en.kindText[p.kind]),
+      descBg: descFor(raw?.description, "bg") || (isBlank(p) ? "" : DICT.bg.kindText[p.kind]),
       price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
-      hidden: !!raw?.hidden,
+      hidden: raw ? !!raw.hidden : p.hidden,
       stock: ["in_stock", "sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
       qty: raw?.stock_qty === null || raw?.stock_qty === undefined ? "" : String(raw.stock_qty),
     }),
-    [raw, p.title, p.kind],
+    [raw, p],
   );
   const [f, setF] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -324,6 +324,9 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
 
   const save = () =>
     run(async () => {
+      if (isBlank(p) && !f.hidden && (!f.title.trim() || images.length === 0)) {
+        throw new Error("чтобы показать товар на сайте, сначала добавьте название и хотя бы одно фото");
+      }
       const price = f.price.trim().replace(",", ".");
       let next = f;
       const qty = Number(f.qty.trim());
@@ -386,9 +389,9 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
         <p className="text-xs text-muted-foreground">
           {RU.categories[p.category]} · {p.name.ru} · <code>{p.id}</code>
         </p>
-        <a href={`https://makerworld.com/en/models/${p.mw}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-holly underline">
+        {p.mw > 0 && <a href={`https://makerworld.com/en/models/${p.mw}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-holly underline">
           Модель на MakerWorld <ExternalLink className="h-3 w-3" />
-        </a>
+        </a>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -409,7 +412,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
             </div>
           </div>
         ))}
-        {images.length === 0 && (
+        {images.length === 0 && !isBlank(p) && (
           <div className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-border">
             <img src={`/products/${p.id}.webp`} alt="" className="h-full w-full object-cover" loading="lazy" />
             <span className="absolute left-1 top-1 rounded bg-holly px-1 text-[10px] font-bold text-white">на сайте сейчас</span>
@@ -424,7 +427,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       </div>
 
       {images.length === 0 && (
-        <p className="text-xs text-muted-foreground">Сейчас на сайте стандартное фото модели. Загрузите своё, и оно заменит его.</p>
+        <p className="text-xs text-muted-foreground">{isBlank(p) ? "Пустой товар: добавьте название и фото, снимите галочку «Скрыть с сайта» и нажмите «Сохранить»." : "Сейчас на сайте стандартное фото модели. Загрузите своё, и оно заменит его."}</p>
       )}
 
       <label className="block text-sm font-semibold">
@@ -433,11 +436,11 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       </label>
       <label className="block text-sm font-semibold">
         Описание, English
-        <textarea value={f.descEn} onChange={(e) => setF({ ...f, descEn: e.target.value })} maxLength={2400} rows={3} className={input + ed("descEn")} />
+        <textarea value={f.descEn} onChange={(e) => setF({ ...f, descEn: e.target.value })} maxLength={2400} rows={3} placeholder={isBlank(p) ? DICT.en.kindText[p.kind] : undefined} className={input + ed("descEn")} />
       </label>
       <label className="block text-sm font-semibold">
         Описание, Български
-        <textarea value={f.descBg} onChange={(e) => setF({ ...f, descBg: e.target.value })} maxLength={2400} rows={3} className={input + ed("descBg")} />
+        <textarea value={f.descBg} onChange={(e) => setF({ ...f, descBg: e.target.value })} maxLength={2400} rows={3} placeholder={isBlank(p) ? DICT.bg.kindText[p.kind] : undefined} className={input + ed("descBg")} />
       </label>
       {dirty && <p className="text-xs font-semibold text-amber-700">Есть несохранённые изменения (выделены жёлтым). Нажмите «Сохранить».</p>}
       <div className="flex flex-wrap items-end gap-4">
@@ -517,7 +520,7 @@ const AdminApp = () => {
     if (cat !== "all" && p.category !== cat) return false;
     if (only === "noprice" && r?.price !== null && r?.price !== undefined) return false;
     if (only === "nophoto" && (r?.images?.length ?? 0) > 0) return false;
-    if (only === "hidden" && !r?.hidden) return false;
+    if (only === "hidden" && !(r ? r.hidden : p.hidden)) return false;
     if ((only === "in_stock" || only === "sold_out" || only === "available" || only === "coming_soon") && r?.stock_status !== only) return false;
     if (!needle) return true;
     return [p.id, p.title, r?.title ?? "", p.name.ru, p.name.en, p.name.bg].some((s) => s.toLowerCase().includes(needle));

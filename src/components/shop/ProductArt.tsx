@@ -31,6 +31,7 @@ const BG: Record<Category, [string, string]> = {
   autumn: ["#c8692a", "#7a3412"],
   halloween: ["#4a2a6b", "#1d1030"],
   animals: ["#2f7d4f", "#174029"],
+  heroes: ["#2b4fa3", "#14264f"],
   decor: ["#9b7a3c", "#4d3a17"],
   gifts: ["#c0396b", "#6b1636"],
 };
@@ -64,7 +65,7 @@ const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
         ))}
       </svg>
       <div className="absolute inset-0 flex items-center justify-center text-6xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.35)] select-none">
-        {EMOJI[product.id] ?? "✨"}
+        {EMOJI[product.id] ?? (product.category === "heroes" ? "🦸" : "✨")}
       </div>
     </div>
   );

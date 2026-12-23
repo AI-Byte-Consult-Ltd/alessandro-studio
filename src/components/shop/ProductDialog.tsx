@@ -69,7 +69,7 @@ const ProductDialog = ({
           </div>
         )}
         <div className="shrink-0 space-y-1">
-          {lang !== "en" && <p className="text-sm font-semibold text-muted-foreground">{product.name[lang]}</p>}
+          {lang !== "en" && product.name[lang] !== product.title && <p className="text-sm font-semibold text-muted-foreground">{product.name[lang]}</p>}
           <p className="line-clamp-3 whitespace-pre-line text-sm sm:line-clamp-none">{descFor(product.description, lang) || t.kindText[product.kind]}</p>
         </div>
         {product.price !== null && (

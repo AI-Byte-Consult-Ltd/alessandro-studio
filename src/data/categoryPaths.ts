@@ -13,6 +13,7 @@ export const CATEGORY_PATHS: Record<CatKey, string> = {
   autumn: "autumn",
   halloween: "halloween",
   animals: "animals",
+  heroes: "heroes",
   decor: "sculptures",
   gifts: "small-gifts",
   all: "all",
