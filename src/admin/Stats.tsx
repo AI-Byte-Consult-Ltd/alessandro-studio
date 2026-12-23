@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { VISITS_API } from "@/data/shop";
-import { PRODUCTS } from "@/data/products";
 import { AuthError, errorText, getToken, setToken } from "./api";
 
 interface Row { name: string; n: number }
@@ -27,7 +26,6 @@ const zoneName = (s: string) => {
   const p = s.split("/");
   return p.length < 2 ? s : `${p[p.length - 1].replace(/_/g, " ")}, ${p[0]}`;
 };
-const productName = (id: string) => PRODUCTS.find((p) => p.id === id)?.name.ru ?? id;
 const when = (s: string) =>
   new Date(s).toLocaleString("ru-RU", { timeZone: "Europe/Sofia", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -82,7 +80,7 @@ const Days = ({ days }: { days: StatsData["days"] }) => {
   );
 };
 
-const Stats = ({ onAuth }: { onAuth: () => void }) => {
+const Stats = ({ onAuth, productName }: { onAuth: () => void; productName: (id: string) => string }) => {
   const [d, setD] = useState<StatsData | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);

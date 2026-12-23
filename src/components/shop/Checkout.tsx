@@ -111,7 +111,7 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: lines.map((l) => ({ id: l.product.id, size: l.size, qty: l.qty })),
+          items: lines.map((l) => ({ id: l.product.id, size: l.size, price: l.price, qty: l.qty })),
           zone: "bg",
           ...f,
           lockerId: locker.id,
@@ -126,7 +126,7 @@ const Checkout = ({ onDone }: { onDone: () => void }) => {
       clear();
     } catch (err) {
       const code = err instanceof Error ? err.message : "";
-      setError(code === "stock" || code === "unavailable" ? "stock" : "other");
+      setError(["stock", "unavailable", "changed"].includes(code) ? "stock" : "other");
     } finally {
       setBusy(false);
     }

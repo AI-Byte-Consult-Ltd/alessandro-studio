@@ -2,7 +2,7 @@ import { descFor } from "@/data/products";
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SIZE_PRICE, canBuy, isVideo, posterOf, type Product, type Size } from "@/data/products";
+import { canBuy, isVideo, pickSize, posterOf, type Product } from "@/data/products";
 import { lineKey } from "@/contexts/CartContext";
 import SizePicker from "./SizePicker";
 import { fmtEur } from "@/data/shop";
@@ -15,13 +15,14 @@ import ProductArt from "./ProductArt";
 /** Product card opened large: all photos and the full description. */
 const ProductDialog = ({
   product,
-  size,
+  size: wanted,
   onSize,
   onClose,
 }: {
   product: Product | null;
-  size: Size;
-  onSize: (s: Size) => void;
+  /** Chosen size; undefined = the default one. */
+  size: number | undefined;
+  onSize: (s: number) => void;
   onClose: () => void;
 }) => {
   const { lang, t } = useLanguage();
@@ -32,6 +33,7 @@ const ProductDialog = ({
   useEffect(() => setI(0), [product?.id]);
 
   if (!product) return null;
+  const { size, price } = pickSize(product, wanted);
   const photos = product.images;
   const added = lines.some((l) => l.key === lineKey(product.id, size));
   const orderable = open && canBuy(product);
@@ -74,13 +76,13 @@ const ProductDialog = ({
         </div>
         {product.price !== null && (
           <div className="shrink-0">
-            <SizePicker value={size} onChange={onSize} big />
+            <SizePicker options={product.sizes} value={size} onChange={onSize} big />
           </div>
         )}
         <div className="flex shrink-0 items-center justify-between gap-3 border-t pt-3">
           <span className="flex flex-col">
             <span className={`font-extrabold ${product.price === null ? "text-muted-foreground" : "text-2xl"}`}>
-              {product.price === null ? t.priceSoon : fmtEur(SIZE_PRICE[size])}
+              {product.price === null ? t.priceSoon : fmtEur(price)}
             </span>
             <StockLine product={product} big />
           </span>

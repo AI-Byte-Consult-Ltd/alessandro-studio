@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, MapPin, RefreshCw, Trash2 } from "lucide-react";
-import { CATEGORIES, PRODUCTS, descFor, isBlank, type Category, type Product } from "@/data/products";
+import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, Loader2, LogOut, MapPin, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { STANDARD_SIZES, descFor, isAdded, isBlank, type Category, type Product } from "@/data/products";
 import { CATALOG_API, imageUrl } from "@/data/shop";
-import type { CatalogResponse } from "@/contexts/ShopContext";
+import { allCategories, allProducts, categoryName, sizesOf, type CatalogCategory, type CatalogOverride, type CatalogResponse } from "@/contexts/ShopContext";
 import { DICT } from "@/i18n";
 
-const RU = DICT.ru;
-import { AuthError, adminCall, errorText, getToken, preparePhoto, setToken } from "./api";
+import { AuthError, adminCall, catalogCall, errorText, getToken, preparePhoto, setToken } from "./api";
 import Stats from "./Stats";
+import Sections from "./Sections";
 import { OWN_KEY } from "@/lib/visits";
 
 const input = "w-full rounded-lg border-2 border-border bg-white px-3 py-2 text-sm focus:border-holly focus:outline-none";
@@ -268,15 +268,12 @@ const Settings = ({ settings, onAuth }: { settings: Record<string, string>; onAu
 };
 
 // ---------- One product ----------
-interface Raw {
-  title: string | null;
-  description: string | null;
-  price: number | string | null;
-  hidden: boolean;
-  images: string[];
-  stock_status?: string | null;
-  stock_qty?: number | null;
+interface SizeRow {
+  size: string;
+  price: string;
 }
+const rowsOf = (list: { size: number; price: number }[]): SizeRow[] => list.map((s) => ({ size: String(s.size), price: String(s.price) }));
+const decimal = (s: string) => Number(s.trim().replace(",", "."));
 
 const STOCK_LABEL: Record<string, string> = {
   "": "Обычная продажа (без надписи)",
@@ -286,15 +283,27 @@ const STOCK_LABEL: Record<string, string> = {
   coming_soon: "Coming Soon (цена видна, купить нельзя)",
 };
 
-const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () => void }) => {
+interface EditorProps {
+  p: Product;
+  raw?: CatalogOverride;
+  categories: CatalogCategory[];
+  /** Reads the catalogue again after a change. */
+  onChange: () => Promise<void>;
+  onAuth: () => void;
+}
+
+const ProductEditor = ({ p, raw, categories, onChange, onAuth }: EditorProps) => {
   const initial = useMemo(
     () => ({
       title: raw?.title?.trim() || p.title,
       // Pre-filled with exactly what the site shows now (owner's word 10.12): his own text or the standard one.
       descEn: descFor(raw?.description, "en") || (isBlank(p) ? "" : DICT.en.kindText[p.kind]),
       descBg: descFor(raw?.description, "bg") || (isBlank(p) ? "" : DICT.bg.kindText[p.kind]),
-      price: raw?.price === null || raw?.price === undefined ? "" : String(raw.price),
-      hidden: raw ? !!raw.hidden : p.hidden,
+      category: raw?.category || p.category,
+      popular: raw?.popular ?? p.popular,
+      // Kept as text, so the fields can be edited freely and compared with the saved ones.
+      sizes: JSON.stringify(rowsOf(sizesOf(raw) ?? p.sizes)),
+      hidden: raw ? !!(raw.own_hidden ?? raw.hidden) : p.hidden,
       stock: ["in_stock", "sold_out", "available", "coming_soon"].includes(raw?.stock_status ?? "") ? (raw?.stock_status as string) : "",
       qty: raw?.stock_qty === null || raw?.stock_qty === undefined ? "" : String(raw.stock_qty),
     }),
@@ -305,6 +314,8 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
   const [images, setImages] = useState<string[]>(raw?.images ?? []);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const sizes = JSON.parse(f.sizes) as SizeRow[];
+  const setSizes = (list: SizeRow[]) => setF({ ...f, sizes: JSON.stringify(list) });
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   // A field changed since the last save is highlighted, so it is clear what is being edited.
   const ed = (k: keyof typeof f) => (f[k] !== saved[k] ? " !border-amber-500 !bg-amber-50" : "");
@@ -325,9 +336,12 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
   const save = () =>
     run(async () => {
       if (isBlank(p) && !f.hidden && (!f.title.trim() || images.length === 0)) {
-        throw new Error("чтобы показать товар на сайте, сначала добавьте название и хотя бы одно фото");
+        throw new Error("incomplete");
       }
-      const price = f.price.trim().replace(",", ".");
+      const list = sizes.map((s) => ({ s: decimal(s.size), p: decimal(s.price) })).sort((a, b) => a.s - b.s);
+      if (!list.length || list.some((x) => !(x.s >= 0.5 && x.s <= 200 && x.p >= 0.5 && x.p <= 10000)) || new Set(list.map((x) => x.s)).size < list.length) {
+        throw new Error("sizes");
+      }
       let next = f;
       const qty = Number(f.qty.trim());
       if (f.stock === "available" && (f.qty.trim() === "" || !Number.isInteger(qty) || qty < 0 || qty > 9999)) {
@@ -341,14 +355,24 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       // Unchanged standard texts are stored as empty, so the site keeps its own per-language text.
       const description =
         en === DICT.en.kindText[p.kind] && bg === DICT.bg.kindText[p.kind] ? "" : en === bg ? en : JSON.stringify({ en, bg });
-      await adminCall("save", {
-        id: p.id, title: f.title, description, price, hidden: f.hidden,
+      next = { ...next, sizes: JSON.stringify(list.map((x) => ({ size: String(x.s), price: String(x.p) }))) };
+      await catalogCall("product_save", {
+        id: p.id, title: f.title, description, sizes: list, category: f.category, popular: f.popular, hidden: f.hidden,
         stock_status: f.stock, ...(f.stock === "available" ? { stock_qty: qty } : {}),
       });
       setF(next);
       setSaved(next);
       setMsg("Сохранено ✓");
+      await onChange();
     });
+
+  const removeProduct = () => {
+    if (!window.confirm(`Удалить товар «${saved.title || p.name.ru}»? Он пропадёт с сайта. Вернуть его можно в блоке «Удалённое».`)) return;
+    void run(async () => {
+      await catalogCall("product_delete", { id: p.id });
+      await onChange();
+    });
+  };
 
   const upload = (files: FileList | null) =>
     run(async () => {
@@ -358,7 +382,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
         if (list.length >= 8) throw new Error("too_many_images");
         setMsg(`Загружаю ${file.name}…`);
         const photo = await preparePhoto(file);
-        const r = await adminCall<{ images: string[] }>("upload", { id: p.id, ...photo });
+        const r = await catalogCall<{ images: string[] }>("upload", { id: p.id, ...photo });
         list = r.images;
         setImages(list);
       }
@@ -367,7 +391,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
 
   const setOrder = (next: string[]) =>
     run(async () => {
-      const r = await adminCall<{ images: string[] }>("images", { id: p.id, images: next });
+      const r = await catalogCall<{ images: string[] }>("images", { id: p.id, images: next });
       setImages(r.images ?? next);
     });
 
@@ -387,7 +411,7 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
     <li className={`space-y-3 rounded-2xl border-2 bg-card p-4 ${f.hidden ? "border-dashed border-muted-foreground/40 opacity-75" : "border-border"}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          {RU.categories[p.category]} · {p.name.ru} · <code>{p.id}</code>
+          {categoryName(raw?.category || p.category, "ru", categories)} · {isAdded(p.id) ? saved.title || p.name.ru : p.name.ru} · <code>{p.id}</code>
         </p>
         {p.mw > 0 && <a href={`https://makerworld.com/en/models/${p.mw}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-holly underline">
           Модель на MakerWorld <ExternalLink className="h-3 w-3" />
@@ -444,8 +468,59 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
       </label>
       {dirty && <p className="text-xs font-semibold text-amber-700">Есть несохранённые изменения (выделены жёлтым). Нажмите «Сохранить».</p>}
       <div className="flex flex-wrap items-end gap-4">
-        {/* Since 11.12 the buyer pays by size (5/10/15 cm = 5/10/15 €, his choice); the stored product price only marks it for sale. */}
-        <p className="w-full text-xs text-muted-foreground">Цена по размеру, для всех фигурок одинаковая: 5 см — 5 €, 10 см — 10 €, 15 см — 15 €.</p>
+        <fieldset className="w-full space-y-2">
+          <legend className="text-sm font-semibold">Размеры и цены</legend>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((s, i) => (
+              <div key={i} className={`flex items-center gap-1 rounded-xl border-2 border-border bg-white px-2 py-1 text-sm${ed("sizes")}`}>
+                <input
+                  value={s.size}
+                  onChange={(e) => setSizes(sizes.map((x, n) => (n === i ? { ...x, size: e.target.value } : x)))}
+                  inputMode="decimal"
+                  aria-label={`Размер ${i + 1}, см`}
+                  className="w-12 rounded border border-border px-1 py-1 text-center focus:border-holly focus:outline-none"
+                />
+                см =
+                <input
+                  value={s.price}
+                  onChange={(e) => setSizes(sizes.map((x, n) => (n === i ? { ...x, price: e.target.value } : x)))}
+                  inputMode="decimal"
+                  aria-label={`Цена размера ${i + 1}, €`}
+                  className="w-14 rounded border border-border px-1 py-1 text-center focus:border-holly focus:outline-none"
+                />
+                €
+                <button
+                  type="button"
+                  onClick={() => setSizes(sizes.filter((_, n) => n !== i))}
+                  disabled={sizes.length === 1}
+                  title={sizes.length === 1 ? "Нужен хотя бы один размер" : "Удалить размер"}
+                  aria-label={`Удалить размер ${s.size} см`}
+                  className="p-1 text-holly disabled:opacity-30"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setSizes([...sizes, { size: "", price: "" }])} disabled={sizes.length >= 12} className={`${btn} border-2 border-border bg-white`}>
+              <Plus className="h-4 w-4" /> Добавить размер
+            </button>
+            {f.sizes !== JSON.stringify(rowsOf(STANDARD_SIZES)) && (
+              <button type="button" onClick={() => setSizes(rowsOf(STANDARD_SIZES))} className={`${btn} border-2 border-border bg-white`}>
+                Вернуть 5, 10 и 15 см
+              </button>
+            )}
+          </div>
+        </fieldset>
+        <label className="text-sm font-semibold">
+          Рубрика
+          <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} className={`${input} w-auto${ed("category")}`}>
+            {categories.filter((c) => !c.deleted).map((c) => (
+              <option key={c.id} value={c.id}>{categoryName(c.id, "ru", categories)}</option>
+            ))}
+          </select>
+        </label>
         <label className="text-sm font-semibold">
           Наличие
           <select value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value })} className={`${input} w-auto`}>
@@ -461,13 +536,20 @@ const ProductEditor = ({ p, raw, onAuth }: { p: Product; raw?: Raw; onAuth: () =
           </label>
         )}
         <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
+          <input type="checkbox" checked={f.popular} onChange={(e) => setF({ ...f, popular: e.target.checked })} className="h-5 w-5" />
+          Показывать и в «Популярных»
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm font-semibold">
           <input type="checkbox" checked={f.hidden} onChange={(e) => setF({ ...f, hidden: e.target.checked })} className="h-5 w-5" />
           Скрыть с сайта
         </label>
         <button onClick={save} disabled={busy || !dirty} className={`${btn} bg-holly text-white`}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} Сохранить
         </button>
-        <span className="pb-2 text-sm text-muted-foreground">{msg}</span>
+        <button onClick={removeProduct} disabled={busy} className={`${btn} border-2 border-border bg-white text-holly`}>
+          <Trash2 className="h-4 w-4" /> Удалить товар
+        </button>
+        <span className="pb-2 text-sm text-muted-foreground" role="status">{msg}</span>
       </div>
     </li>
   );
@@ -480,11 +562,22 @@ const AdminApp = () => {
   const [loadErr, setLoadErr] = useState("");
   const [cat, setCat] = useState<Category | "all">("all");
   const [q, setQ] = useState("");
-  const [only, setOnly] = useState<"" | "noprice" | "nophoto" | "hidden" | "in_stock" | "sold_out" | "available" | "coming_soon">("");
+  // The product just added stays first in the list.
+  const [added, setAdded] = useState("");
+  const [only, setOnly] = useState<"" | "nophoto" | "hidden" | "in_stock" | "sold_out" | "available" | "coming_soon">("");
 
   const onAuth = useCallback(() => {
     setToken("");
     setAuthed(false);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await fetch(CATALOG_API, { cache: "no-store" }).then((r) => r.json()));
+      setLoadErr("");
+    } catch {
+      setLoadErr("Не удалось загрузить каталог. Обновите страницу.");
+    }
   }, []);
 
   useEffect(() => {
@@ -496,11 +589,8 @@ const AdminApp = () => {
       /* storage unavailable */
     }
     adminCall("check").catch((e) => e instanceof AuthError && onAuth());
-    fetch(CATALOG_API, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setData(d))
-      .catch(() => setLoadErr("Не удалось загрузить каталог. Обновите страницу."));
-  }, [authed, onAuth]);
+    void load();
+  }, [authed, onAuth, load]);
 
   if (!authed) return <Login onIn={() => setAuthed(true)} />;
 
@@ -513,18 +603,23 @@ const AdminApp = () => {
     onAuth();
   };
 
-  const raw = (data?.products ?? {}) as Record<string, Raw>;
+  const raw = data?.products ?? {};
+  const categories = allCategories(data);
+  const known = allProducts(data).map((p) => ({ ...p, category: raw[p.id]?.category || p.category }));
+  const titleOf = (p: Product) => (isBlank(p) && raw[p.id]?.title?.trim()) || p.name.ru;
+  const kept = known.filter((p) => !raw[p.id]?.deleted);
+  const deletedCats = new Set(categories.filter((c) => c.deleted).map((c) => c.id));
+  const editable = kept.filter((p) => !deletedCats.has(p.category));
   const needle = q.trim().toLowerCase();
-  const list = PRODUCTS.filter((p) => {
+  const list = editable.filter((p) => {
     const r = raw[p.id];
     if (cat !== "all" && p.category !== cat) return false;
-    if (only === "noprice" && r?.price !== null && r?.price !== undefined) return false;
     if (only === "nophoto" && (r?.images?.length ?? 0) > 0) return false;
-    if (only === "hidden" && !(r ? r.hidden : p.hidden)) return false;
+    if (only === "hidden" && !(r ? (r.own_hidden ?? r.hidden) : p.hidden)) return false;
     if ((only === "in_stock" || only === "sold_out" || only === "available" || only === "coming_soon") && r?.stock_status !== only) return false;
     if (!needle) return true;
     return [p.id, p.title, r?.title ?? "", p.name.ru, p.name.en, p.name.bg].some((s) => s.toLowerCase().includes(needle));
-  });
+  }).sort((a, b) => Number(b.id === added) - Number(a.id === added));
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
@@ -550,11 +645,26 @@ const AdminApp = () => {
       {data && (
         <>
           <Orders onAuth={onAuth} />
-          <Stats onAuth={onAuth} />
+          <Stats onAuth={onAuth} productName={(id) => { const p = known.find((x) => x.id === id); return p ? titleOf(p) : id; }} />
           <Settings settings={data.settings ?? {}} onAuth={onAuth} />
 
-          <section className="space-y-3">
-            <h2 className="text-xl font-extrabold text-holly">Товары ({list.length} из {PRODUCTS.length})</h2>
+          <Sections
+            categories={categories}
+            products={kept}
+            deleted={known.filter((p) => raw[p.id]?.deleted).map((p) => ({ id: p.id, title: titleOf(p) }))}
+            onChange={load}
+            onAdded={(id, category) => {
+              setAdded(id);
+              setCat(category);
+              setQ("");
+              setOnly("");
+              setTimeout(() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" }), 600);
+            }}
+            onAuth={onAuth}
+          />
+
+          <section id="products" className="scroll-mt-4 space-y-3">
+            <h2 className="text-xl font-extrabold text-holly">Товары ({list.length} из {editable.length})</h2>
             <p className="text-sm text-muted-foreground">
               У каждого товара по умолчанию стоит фото автора (разрешение есть); свои фото заменяют его. Изменения видны на сайте сразу после «Сохранить» (обновите страницу сайта).
             </p>
@@ -562,15 +672,14 @@ const AdminApp = () => {
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по названию" className={`${input} max-w-xs`} />
               <select value={cat} onChange={(e) => setCat(e.target.value as Category | "all")} className={`${input} w-auto`}>
                 <option value="all">Все разделы</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {RU.categories[c]}
+                {categories.filter((c) => !c.deleted).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {categoryName(c.id, "ru", categories)}
                   </option>
                 ))}
               </select>
               <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)} className={`${input} w-auto`}>
                 <option value="">Все товары</option>
-                <option value="noprice">Без цены</option>
                 <option value="nophoto">Без фото</option>
                 <option value="hidden">Скрытые</option>
                 <option value="in_stock">В наличии (без количества)</option>
@@ -581,7 +690,7 @@ const AdminApp = () => {
             </div>
             <ul className="space-y-4">
               {list.map((p) => (
-                <ProductEditor key={p.id} p={p} raw={raw[p.id]} onAuth={onAuth} />
+                <ProductEditor key={p.id} p={p} raw={raw[p.id]} categories={categories} onChange={load} onAuth={onAuth} />
               ))}
             </ul>
           </section>

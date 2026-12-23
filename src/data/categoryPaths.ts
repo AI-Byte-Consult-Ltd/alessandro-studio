@@ -2,11 +2,11 @@
 // (alessandro-studio.eu/halloween/). Also read by scripts/prerender.mjs, which
 // writes a full HTML page for every path here: keep this file free of imports
 // other than types.
-import type { Category } from "./products";
+import type { BuiltinCategory, Category } from "./products";
 
 export type CatKey = Category | "popular" | "all";
 
-export const CATEGORY_PATHS: Record<CatKey, string> = {
+export const CATEGORY_PATHS: Record<BuiltinCategory | "popular" | "all", string> = {
   popular: "popular",
   christmas: "christmas",
   winter: "winter-forest",
@@ -19,11 +19,15 @@ export const CATEGORY_PATHS: Record<CatKey, string> = {
   all: "all",
 };
 
-export const pathForCat = (cat: CatKey) => `/${CATEGORY_PATHS[cat]}/`;
+/** A section added in the admin panel has no page of its own on the server, so it opens as "/?c=<id>". */
+export const pathForCat = (cat: CatKey) => {
+  const slug = (CATEGORY_PATHS as Record<string, string>)[cat];
+  return slug ? `/${slug}/` : `/?c=${encodeURIComponent(cat)}`;
+};
 
-/** Section for a URL path such as "/halloween/" or "/halloween"; null for "/" and anything else. */
-export const catFromPath = (pathname: string): CatKey | null => {
+/** Section for an address such as "/halloween/", "/halloween" or "/?c=cars"; null for "/" and anything else. */
+export const catFromUrl = ({ pathname, search }: { pathname: string; search: string }): CatKey | null => {
   const slug = pathname.replace(/^\/+|\/+$/g, "");
-  const hit = (Object.keys(CATEGORY_PATHS) as CatKey[]).find((k) => CATEGORY_PATHS[k] === slug);
-  return hit ?? null;
+  if (!slug) return new URLSearchParams(search).get("c") || null;
+  return Object.entries(CATEGORY_PATHS).find(([, path]) => path === slug)?.[0] ?? null;
 };

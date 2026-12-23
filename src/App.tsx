@@ -14,18 +14,18 @@ import { ShopProvider, useShop } from "@/contexts/ShopContext";
 import { fmtEur } from "@/data/shop";
 import { isVideo } from "@/data/products";
 import { fill } from "@/i18n";
-import { catFromPath, pathForCat } from "@/data/categoryPaths";
+import { catFromUrl, pathForCat } from "@/data/categoryPaths";
 import { track } from "@/lib/visits";
 
 const Shop = () => {
   // The open section lives in the address (/halloween/), so a link to a section can be shared.
   // "/" opens the Christmas section, as before.
-  const [cat, setCat] = useState<CatKey>(() => catFromPath(window.location.pathname) ?? "christmas");
-  const [routed, setRouted] = useState(() => catFromPath(window.location.pathname) !== null);
-  const { t } = useLanguage();
+  const [cat, setCat] = useState<CatKey>(() => catFromUrl(window.location) ?? "christmas");
+  const [routed, setRouted] = useState(() => catFromUrl(window.location) !== null);
+  const { lang, t } = useLanguage();
   const scrollToStalls = () => document.getElementById("stalls")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const pick = (c: CatKey) => {
-    if (window.location.pathname !== pathForCat(c)) {
+    if (window.location.pathname + window.location.search !== pathForCat(c)) {
       window.history.pushState(null, "", pathForCat(c));
       track("view");
     }
@@ -38,7 +38,7 @@ const Shop = () => {
     if (routed) scrollToStalls();
     track("view");
     const onPop = () => {
-      const c = catFromPath(window.location.pathname);
+      const c = catFromUrl(window.location);
       setCat(c ?? "christmas");
       setRouted(c !== null);
       track("view");
@@ -47,7 +47,7 @@ const Shop = () => {
     return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const { shipping: SHIPPING, open: SHOP_OPEN, loaded, products } = useShop();
+  const { shipping: SHIPPING, open: SHOP_OPEN, loaded, products, catName } = useShop();
   const SITE = "https://alessandro-studio.eu";
   const abs = (u: string) => (u.startsWith("http") ? u : SITE + u);
   const itemList = {
@@ -65,12 +65,12 @@ const Shop = () => {
           description: t.kindText[p.kind],
           image: p.images.filter((s) => !isVideo(s)).map(abs),
           brand: { "@type": "Brand", name: "Alessandro Studio" },
-          // Sizes 5 / 10 / 15 cm at 5 / 10 / 15 EUR (11.12.2026).
+          // One offer per size.
           offers: {
             "@type": "AggregateOffer",
-            lowPrice: "5.00",
-            highPrice: "15.00",
-            offerCount: 3,
+            lowPrice: Math.min(...p.sizes.map((s) => s.price)).toFixed(2),
+            highPrice: Math.max(...p.sizes.map((s) => s.price)).toFixed(2),
+            offerCount: p.sizes.length,
             priceCurrency: "EUR",
             availability: SHOP_OPEN ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
             url: SITE + "/",
@@ -86,7 +86,7 @@ const Shop = () => {
       <SEO
         title={
           routed
-            ? `${cat === "all" ? t.all : cat === "popular" ? t.popular : t.categories[cat]} · Alessandro Studio, 3D-printed gifts from Bulgaria`
+            ? `${cat === "all" ? t.all : cat === "popular" ? t.popular : catName(cat, lang)} · Alessandro Studio, 3D-printed gifts from Bulgaria`
             : "Alessandro Studio · Christmas Market of 3D-printed gifts in Bulgaria"
         }
         description="Christmas market of cheerful 3D-printed gifts from Bulgaria: figures with moving eyes, Christmas ornaments and forest animals. Коледен базар на 3D принтирани подаръци, доставка в България."
