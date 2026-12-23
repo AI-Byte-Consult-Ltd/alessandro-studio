@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES, PRODUCTS, addedProduct, isAdded, isBlank, type Category, type Product, type SizeOption } from "@/data/products";
+import { Capacitor } from "@capacitor/core";
 import { DICT, type Lang } from "@/i18n";
 import { CATALOG_API, imageUrl, type ShippingZone } from "@/data/shop";
 
@@ -121,15 +122,24 @@ export const ShopProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let alive = true;
-    fetch(CATALOG_API, { cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => alive && d && typeof d === "object" && setData(d as CatalogResponse))
-      .catch(() => {
-        /* keep the static catalogue */
-      })
-      .finally(() => alive && setLoaded(true));
+    const load = () =>
+      fetch(CATALOG_API, { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && typeof d === "object" && setData(d as CatalogResponse))
+        .catch(() => {
+          /* keep the catalogue shown now */
+        })
+        .finally(() => alive && setLoaded(true));
+    void load();
+    // The Android app can stay in memory for days: read sizes and prices again when it is reopened.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const native = Capacitor.isNativePlatform();
+    if (native) document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      if (native) document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

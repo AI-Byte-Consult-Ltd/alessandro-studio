@@ -21,6 +21,8 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorHttp: { enabled: true },
     SplashScreen: { launchShowDuration: 0, launchAutoHide: true, backgroundColor: "#0f2e1d", showSpinner: false },
+    // Pushes are shown while the app is open too.
+    PushNotifications: { presentationOptions: ["alert", "sound"] },
   },
 };
 
