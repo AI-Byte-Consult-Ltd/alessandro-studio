@@ -12,7 +12,15 @@
 // https://alessandro-studio.eu/admin/ and served by the shop API (see src/data/shop.ts);
 // the site merges them over this list at load time.
 
-export type Category = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "heroes" | "decor" | "gifts";
+export type BuiltinCategory = "christmas" | "winter" | "autumn" | "halloween" | "animals" | "heroes" | "decor" | "gifts";
+/** A section listed here or one the owner added in the admin panel (its id comes from the database). */
+export type Category = string;
+
+/** One size of a product: centimetres and price in EUR. */
+export interface SizeOption {
+  size: number;
+  price: number;
+}
 
 export interface Product {
   id: string;
@@ -35,6 +43,10 @@ export interface Product {
   stock: StockStatus;
   /** Pieces left when stock is "available". */
   stockQty: number | null;
+  /** Sizes on sale, smallest first (admin panel; standard 5 / 10 / 15 cm otherwise). Never empty. */
+  sizes: SizeOption[];
+  /** Shown in the "Popular" section too. */
+  popular: boolean;
 }
 
 export type StockStatus = "" | "in_stock" | "sold_out" | "available" | "coming_soon";
@@ -44,7 +56,7 @@ export const canBuy = (p: Product) => p.price !== null && p.stock !== "sold_out"
 /** Most pieces one order may take (the counted stock, or the general cap). */
 export const maxQty = (p: Product, cap: number) => (p.stock === "available" && p.stockQty !== null ? Math.min(cap, p.stockQty) : cap);
 
-type Row = [id: string, mw: number, category: Category, en: string, bg: string, ru: string, kind?: Product["kind"]];
+type Row = [id: string, mw: number, category: BuiltinCategory, en: string, bg: string, ru: string, kind?: Product["kind"]];
 
 const ROWS: Row[] = [
   // Christmas
@@ -336,6 +348,15 @@ const EXTRA_IMAGES: Record<string, string[]> = {
 export const isVideo = (src: string) => /\.mp4$/i.test(src);
 export const posterOf = (src: string) => src.replace(/\.mp4$/i, ".webp");
 
+/** Standard sizes (owner's choice 11.12.2026): 5 / 10 / 15 cm at 5 / 10 / 15 EUR. Same table in n8n [76] «Validate Order». */
+export const STANDARD_SIZES: SizeOption[] = [5, 10, 15].map((n) => ({ size: n, price: n }));
+
+/**
+ * "Popular" section (owner's word 21.12.2026): these by default, changed per product in the admin panel. A piece
+ * keeps its own section too, so the Christmas 3 + 1 promo still counts it. These come first, in this order.
+ */
+export const POPULAR: string[] = ["christmas-star", "santa-hat", "flamingo"];
+
 const LICENSED: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => ({
   id,
   mw,
@@ -349,6 +370,8 @@ const LICENSED: Product[] = ROWS.map(([id, mw, category, en, bg, ru, kind]) => (
   hidden: false,
   stock: "",
   stockQty: null,
+  sizes: STANDARD_SIZES,
+  popular: POPULAR.includes(id),
 }));
 
 /**
@@ -369,19 +392,33 @@ const HEROES: Product[] = Array.from({ length: HERO_SLOTS }, (_, i) => ({
   hidden: true,
   stock: "",
   stockQty: null,
+  sizes: STANDARD_SIZES,
+  popular: false,
 }));
+/** A piece the owner added in the admin panel: it lives in the database only (server/catalog.sql). */
+export const isAdded = (id: string) => id.startsWith("p-");
+export const addedProduct = (id: string): Product => ({
+  id,
+  mw: 0,
+  category: "",
+  title: "",
+  name: { en: "New product", bg: "Нов продукт", ru: "Новый товар" },
+  kind: "figure",
+  price: null,
+  description: "",
+  images: [],
+  hidden: true,
+  stock: "",
+  stockQty: null,
+  sizes: STANDARD_SIZES,
+  popular: false,
+});
 /** An empty piece for the owner to fill in: it has no text or photo of its own. */
 export const isBlank = (p: Product) => p.kind === "figure";
 
 export const PRODUCTS: Product[] = [...LICENSED, ...HEROES];
 
-export const CATEGORIES: Category[] = ["christmas", "winter", "autumn", "halloween", "animals", "heroes", "decor", "gifts"];
-
-/**
- * "Popular" section (owner's word 21.12.2026). A piece listed here keeps its own section too, so the
- * Christmas 3 + 1 promo still counts it. The section shows the pieces in this order.
- */
-export const POPULAR: string[] = ["christmas-star", "santa-hat", "flamingo"];
+export const CATEGORIES: BuiltinCategory[] = ["christmas", "winter", "autumn", "halloween", "animals", "heroes", "decor", "gifts"];
 
 export const DESIGNER = { name: "AGo3D", url: "https://makerworld.com/@Adamuss" };
 
@@ -411,9 +448,6 @@ export const PROMO_EVERY = 3;
 export const promoCount = (lines: { product: Product; qty: number }[]) =>
   lines.filter((l) => l.product.category === "christmas").reduce((s, l) => s + l.qty, 0);
 
-/** Sizes (owner's choice 11.12.2026): every figure in 5 / 10 / 15 cm at 5 / 10 / 15 EUR. Same table in [76] «Validate Order». */
-export const SIZES = [5, 10, 15] as const;
-export type Size = (typeof SIZES)[number];
-export const SIZE_PRICE: Record<Size, number> = { 5: 5, 10: 10, 15: 15 };
-export const DEFAULT_SIZE: Size = 10;
-export const isSize = (v: unknown): v is Size => SIZES.includes(Number(v) as Size);
+/** The chosen size if the product has it, else 10 cm, else its first size. */
+export const pickSize = (p: Product, wanted?: number): SizeOption =>
+  p.sizes.find((s) => s.size === wanted) ?? p.sizes.find((s) => s.size === 10) ?? p.sizes[0];

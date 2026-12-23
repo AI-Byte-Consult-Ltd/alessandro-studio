@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DEFAULT_SIZE, PROMO_EVERY, SIZE_PRICE, canBuy, isSize, maxQty, promoCount, type Product, type Size } from "@/data/products";
+import { PROMO_EVERY, canBuy, maxQty, promoCount, type Product } from "@/data/products";
 import { useShop } from "@/contexts/ShopContext";
 import { track } from "@/lib/visits";
 
@@ -7,7 +7,7 @@ export interface CartLine {
   /** "<product id>|<size>" */
   key: string;
   product: Product;
-  size: Size;
+  size: number;
   qty: number;
   price: number;
 }
@@ -20,7 +20,7 @@ interface CartContextType {
   gifts: number;
   /** Christmas pieces still missing for the next gift (0 when none are in the basket). */
   toNextGift: number;
-  add: (id: string, size: Size) => void;
+  add: (id: string, size: number) => void;
   setQty: (key: string, qty: number) => void;
   clear: () => void;
   open: boolean;
@@ -32,7 +32,7 @@ const STORAGE_KEY = "alessandro-studio-cart-v2";
 const MAX_QTY = 20;
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const lineKey = (id: string, size: Size) => `${id}|${size}`;
+export const lineKey = (id: string, size: number) => `${id}|${size}`;
 
 const load = (): Record<string, number> => {
   try {
@@ -61,12 +61,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       Object.entries(items)
         .map(([key, qty]) => {
           const [id, s] = key.split("|");
-          const size = isSize(s) ? (Number(s) as Size) : DEFAULT_SIZE;
+          const size = Number(s);
           const product = products.find((p) => p.id === id);
-          return { key, product, size, price: SIZE_PRICE[size], qty: product ? Math.min(qty, maxQty(product, MAX_QTY)) : 0 };
+          return { key, product, size, price: product?.sizes.find((x) => x.size === size)?.price, qty: product ? Math.min(qty, maxQty(product, MAX_QTY)) : 0 };
         })
-        // Drop pieces that are gone, are not for sale, are sold out or coming soon.
-        .filter((l): l is CartLine => !!l.product && canBuy(l.product) && l.qty > 0),
+        // Drop pieces that are gone, whose size is gone, are not for sale, are sold out or coming soon.
+        .filter((l): l is CartLine => !!l.product && l.price !== undefined && canBuy(l.product) && l.qty > 0),
     [items, products],
   );
 

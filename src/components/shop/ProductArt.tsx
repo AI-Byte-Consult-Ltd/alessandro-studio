@@ -1,4 +1,4 @@
-import { isVideo, posterOf, type Category, type Product } from "@/data/products";
+import { isVideo, posterOf, type Product } from "@/data/products";
 
 // Product photo from the admin panel, or an illustrated stand-in until one is uploaded.
 const EMOJI: Record<string, string> = {
@@ -25,7 +25,7 @@ const EMOJI: Record<string, string> = {
   "heartbeat-keychain": "💓", "ghosts-in-love": "💕", "double-bowl": "🥣",
 };
 
-const BG: Record<Category, [string, string]> = {
+const BG: Record<string, [string, string]> = {
   christmas: ["#b3202a", "#6e0f17"],
   winter: ["#2f6f8f", "#173a4d"],
   autumn: ["#c8692a", "#7a3412"],
@@ -56,7 +56,7 @@ const ProductArt = ({ product, src }: { product: Product; src?: string }) => {
       </div>
     );
   }
-  const [a, b] = BG[product.category];
+  const [a, b] = BG[product.category] ?? BG.heroes;
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ background: `radial-gradient(circle at 50% 35%, ${a}, ${b})` }} aria-hidden="true">
       <svg className="absolute inset-0 h-full w-full opacity-30" viewBox="0 0 100 100" preserveAspectRatio="none">

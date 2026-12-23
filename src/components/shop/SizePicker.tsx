@@ -1,12 +1,12 @@
-import { SIZES, type Size } from "@/data/products";
+import type { SizeOption } from "@/data/products";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-/** 5 / 10 / 15 cm chips (owner's choice 11.12.2026). */
-const SizePicker = ({ value, onChange, big }: { value: Size; onChange: (s: Size) => void; big?: boolean }) => {
+/** One chip per size of the product (5 / 10 / 15 cm unless changed in the admin panel). */
+const SizePicker = ({ options, value, onChange, big }: { options: SizeOption[]; value: number; onChange: (s: number) => void; big?: boolean }) => {
   const { t } = useLanguage();
   return (
-    <div className="flex gap-1" role="radiogroup" aria-label={t.sizeLabel}>
-      {SIZES.map((s) => (
+    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t.sizeLabel}>
+      {options.map(({ size: s }) => (
         <button
           key={s}
           type="button"

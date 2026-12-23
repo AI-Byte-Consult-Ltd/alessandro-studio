@@ -17,6 +17,9 @@ export const imageUrl = (id: string) => `${N8N}/alessandro-img?id=${encodeURICom
 /** Admin API (password login, edits). */
 export const ADMIN_API = `${N8N}/alessandro-admin`;
 
+/** Sections, products, sizes and photos in the admin panel (n8n [82 SHOP], rules in server/catalog.sql). */
+export const CATALOG_ADMIN_API = `${N8N}/alessandro-catalog-admin`;
+
 /** Order endpoint (n8n). It recomputes the total server-side and returns the Revolut payment link. */
 export const ORDER_API = `${N8N}/alessandro-shop-order`;
 

@@ -1,4 +1,4 @@
-import { ADMIN_API } from "@/data/shop";
+import { ADMIN_API, CATALOG_ADMIN_API } from "@/data/shop";
 
 const KEY = "alessandro-studio-admin-token";
 
@@ -7,9 +7,9 @@ export const setToken = (t: string) => (t ? sessionStorage.setItem(KEY, t) : ses
 
 export class AuthError extends Error {}
 
-/** One call to the admin API. Throws AuthError when the session is gone, Error(code) otherwise. */
-export async function adminCall<T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch(ADMIN_API, {
+/** One call to an admin API. Throws AuthError when the session is gone, Error(code) otherwise. */
+async function call<T>(url: string, action: string, payload: Record<string, unknown>): Promise<T> {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, token: getToken(), ...payload }),
@@ -27,6 +27,10 @@ export async function adminCall<T = Record<string, unknown>>(action: string, pay
   if (!res.ok || !data.ok) throw new Error(String(data.error || res.status));
   return data as T;
 }
+
+export const adminCall = <T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}) => call<T>(ADMIN_API, action, payload);
+/** Sections, products, sizes and photos. */
+export const catalogCall = <T = Record<string, unknown>>(action: string, payload: Record<string, unknown> = {}) => call<T>(CATALOG_ADMIN_API, action, payload);
 
 /** Shrinks a photo to at most 1600 px on the long side and re-encodes it as JPEG (~200–400 KB). */
 export async function preparePhoto(file: File): Promise<{ mime: string; data: string }> {
@@ -64,6 +68,14 @@ export const ERRORS: Record<string, string> = {
   email: "Неверный e-mail.",
   image: "Файл не похож на картинку или слишком большой.",
   too_many_images: "Не больше 8 фото на товар.",
+  sizes: "Проверьте размеры: от 1 до 12 разных размеров, у каждого сантиметры (0,5–200) и цена (от 0,5 €).",
+  category: "Эта рубрика удалена. Выберите другую.",
+  category_exists: "Такая рубрика уже есть.",
+  name: "Напишите название рубрики.",
+  too_many: "Слишком много: уберите лишнее и попробуйте снова.",
+  id: "Товар или рубрика не найдены. Обновите страницу.",
+  incomplete: "Чтобы показать товар на сайте, сначала добавьте название и хотя бы одно фото.",
+  last_photo: "Это последнее фото открытого товара. Добавьте другое или сначала скройте товар.",
   db: "Ошибка сервера, попробуйте ещё раз.",
 };
 export const errorText = (e: unknown) => {

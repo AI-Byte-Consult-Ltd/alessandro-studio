@@ -1,7 +1,7 @@
 import { descFor } from "@/data/products";
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { CATEGORIES, DEFAULT_SIZE, POPULAR, SIZE_PRICE, canBuy, type Product, type Size } from "@/data/products";
+import { POPULAR, canBuy, pickSize, type Product } from "@/data/products";
 import { lineKey } from "@/contexts/CartContext";
 import SizePicker from "./SizePicker";
 import { fmtEur } from "@/data/shop";
@@ -18,14 +18,17 @@ export type { CatKey };
 
 const inSection = (products: Product[], cat: CatKey): Product[] => {
   if (cat === "all") return products;
-  if (cat === "popular") return POPULAR.flatMap((id) => products.find((p) => p.id === id) ?? []);
+  if (cat === "popular") {
+    const rank = (p: Product) => (POPULAR.includes(p.id) ? POPULAR.indexOf(p.id) : POPULAR.length);
+    return products.filter((p) => p.popular).sort((a, b) => rank(a) - rank(b));
+  }
   return products.filter((p) => p.category === cat);
 };
 
 /** Section buttons. Since 11.12 (owner's word) they sit in the hero, in place of the old CTA button and pills. */
 export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey) => void }) => {
-  const { t } = useLanguage();
-  const { products } = useShop();
+  const { lang, t } = useLanguage();
+  const { products, categories, catName } = useShop();
   const tab = (key: CatKey, label: string, n: number) => (
     <button
       key={key}
@@ -42,9 +45,10 @@ export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey)
     <div className="flex flex-wrap justify-center gap-2">
       {inSection(products, "popular").length > 0 && tab("popular", t.popular, inSection(products, "popular").length)}
       {/* A section whose pieces are all hidden in the admin panel is not shown. */}
-      {CATEGORIES.filter((c) => products.some((p) => p.category === c)).map((c) =>
-        tab(c, t.categories[c], products.filter((p) => p.category === c).length),
-      )}
+      {categories.map(({ id }) => {
+        const n = inSection(products, id).length;
+        return n > 0 && tab(id, catName(id, lang), n);
+      })}
       {tab("all", t.all, products.length)}
     </div>
   );
@@ -53,9 +57,9 @@ export const CategoryTabs = ({ cat, onPick }: { cat: CatKey; onPick: (c: CatKey)
 const Catalog = ({ cat }: { cat: CatKey }) => {
   const { lang, t } = useLanguage();
   const { lines, add } = useCart();
-  const { products, open } = useShop();
+  const { products, open, catName } = useShop();
   const [selected, setSelected] = useState<Product | null>(null);
-  const [sizes, setSizes] = useState<Record<string, Size>>({});
+  const [sizes, setSizes] = useState<Record<string, number>>({});
 
   const shown = inSection(products, cat);
   const show = (p: Product) => {
@@ -66,12 +70,12 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
 
   return (
     <section id="stalls" className="relative z-10 container mx-auto scroll-mt-40 px-4 pt-8">
-      <h2 className="mb-6 text-center font-festive text-4xl text-holly">{cat === "all" ? t.all : cat === "popular" ? t.popular : t.categories[cat]}</h2>
+      <h2 className="mb-6 text-center font-festive text-4xl text-holly">{cat === "all" ? t.all : cat === "popular" ? t.popular : catName(cat, lang)}</h2>
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {shown.map((p) => {
           const orderable = open && canBuy(p);
-          const size = sizes[p.id] ?? DEFAULT_SIZE;
+          const { size, price } = pickSize(p, sizes[p.id]);
           const added = inCart.has(lineKey(p.id, size));
           return (
             <li key={p.id} className="card-lift flex flex-col overflow-hidden rounded-2xl border-2 border-border bg-card">
@@ -90,10 +94,10 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
                 </button>
                 <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground sm:text-sm">{descFor(p.description, lang) || t.kindText[p.kind]}</p>
                 <StockLine product={p} />
-                {p.price !== null && <SizePicker value={size} onChange={(s) => setSizes((x) => ({ ...x, [p.id]: s }))} />}
+                {p.price !== null && <SizePicker options={p.sizes} value={size} onChange={(s) => setSizes((x) => ({ ...x, [p.id]: s }))} />}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className={`font-extrabold ${p.price === null ? "text-sm text-muted-foreground" : "text-lg"}`}>
-                    {p.price === null ? t.priceSoon : fmtEur(SIZE_PRICE[size])}
+                    {p.price === null ? t.priceSoon : fmtEur(price)}
                   </span>
                   {orderable && (
                     <button
@@ -114,7 +118,7 @@ const Catalog = ({ cat }: { cat: CatKey }) => {
 
       <ProductDialog
         product={selected}
-        size={selected ? (sizes[selected.id] ?? DEFAULT_SIZE) : DEFAULT_SIZE}
+        size={selected ? sizes[selected.id] : undefined}
         onSize={(s) => selected && setSizes((x) => ({ ...x, [selected.id]: s }))}
         onClose={() => setSelected(null)}
       />
