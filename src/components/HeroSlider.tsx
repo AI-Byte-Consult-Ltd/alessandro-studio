@@ -3,8 +3,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import HeroFigures from "@/components/HeroFigures";
 
 // Hero banners: the new figure first for 3 s (owner's word 13.12.2026), then the "3 + 1" promo and
-// "Choose your size" (11.12.2026), 7 s each, in a loop.
-const SLIDE_MS = [3000, 7000, 7000];
+// "Choose your size" (11.12.2026), 7 s each, in a loop. The last two are switched off, not deleted
+// (owner's word 26.12.2026): set `on` to true to show one again.
+const SLIDES = [
+  { id: "new", ms: 3000, on: true },
+  { id: "promo", ms: 7000, on: false },
+  { id: "size", ms: 7000, on: false },
+].filter((s) => s.on);
 
 /** New figure: drops in, shakes its moving eyes, with a "New" badge. */
 const NewBanner = ({ onClick }: { onClick?: () => void }) => {
@@ -81,17 +86,17 @@ const HeroSlider = ({ onNew }: { onNew?: () => void }) => {
   const { t } = useLanguage();
   const [i, setI] = useState(0);
   // Each slide re-mounts (replaying its animation) only when it becomes the active one, not when it fades out.
-  const [rounds, setRounds] = useState([0, 0, 0]);
+  const [rounds, setRounds] = useState(() => SLIDES.map(() => 0));
   const bump = (n: number) => setRounds((r) => r.map((v, k) => (k === n ? v + 1 : v)));
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || SLIDES.length < 2) return;
     const id = window.setTimeout(() => {
-      const next = (i + 1) % SLIDE_MS.length;
+      const next = (i + 1) % SLIDES.length;
       setI(next);
       bump(next);
-    }, SLIDE_MS[i]);
+    }, SLIDES[i].ms);
     return () => window.clearTimeout(id);
   }, [i, paused]);
 
@@ -104,27 +109,27 @@ const HeroSlider = ({ onNew }: { onNew?: () => void }) => {
     <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
       <div className="hero-slides">
         {/* The active slide is re-mounted on every turn so its animations (the running figure) play again. */}
-        <div className={`hero-slide space-y-4 ${i === 0 ? "is-on" : ""}`} aria-hidden={i !== 0}>
-          <NewBanner key={rounds[0]} onClick={onNew} />
-        </div>
-        <div className={`hero-slide space-y-4 ${i === 1 ? "is-on" : ""}`} aria-hidden={i !== 1}>
-          <PromoBanner key={rounds[1]} />
-        </div>
-        <div className={`hero-slide space-y-4 ${i === 2 ? "is-on" : ""}`} aria-hidden={i !== 2}>
-          <SizeBanner key={rounds[2]} />
-        </div>
-      </div>
-      <div className="mt-3 flex justify-center gap-2">
-        {[t.newTitle, t.promoTitle, t.sizeTitle].map((label, n) => (
-          <button
-            key={n}
-            onClick={() => go(n)}
-            className={`h-2.5 rounded-full transition-all ${i === n ? "w-7 bg-gold" : "w-2.5 bg-white/40 hover:bg-white/70"}`}
-            aria-label={label}
-            aria-current={i === n}
-          />
+        {SLIDES.map(({ id }, n) => (
+          <div key={id} className={`hero-slide space-y-4 ${i === n ? "is-on" : ""}`} aria-hidden={i !== n}>
+            {id === "new" && <NewBanner key={rounds[n]} onClick={onNew} />}
+            {id === "promo" && <PromoBanner key={rounds[n]} />}
+            {id === "size" && <SizeBanner key={rounds[n]} />}
+          </div>
         ))}
       </div>
+      {SLIDES.length > 1 && (
+        <div className="mt-3 flex justify-center gap-2">
+          {SLIDES.map(({ id }, n) => (
+            <button
+              key={id}
+              onClick={() => go(n)}
+              className={`h-2.5 rounded-full transition-all ${i === n ? "w-7 bg-gold" : "w-2.5 bg-white/40 hover:bg-white/70"}`}
+              aria-label={{ new: t.newTitle, promo: t.promoTitle, size: t.sizeTitle }[id]}
+              aria-current={i === n}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
